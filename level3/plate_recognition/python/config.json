@@ -1,0 +1,18 @@
+{
+  "config": [
+    {
+      "devicesID": 0,
+      "channels": [
+        {
+          "channel": 1,
+          "input": "../../../../sdk-samples/data/carplate.mp4",
+          "modelPath": "../../../../sdk-samples/models/platedet_b1_h384_w640_c3_iuint8_ofloat16_quant_lyngor171/Net_0/",
+          "anotherModelPath": "../../../../sdk-samples/models/carplat_cls/Net_0/",
+          "pluginPath": "../../../common/plugin/postprocess/cross_compiled_lib/libCarPlatePostPlugin.so",
+          "osdPlugin": "../../../common/plugin/osd/lib/libOsdPlugin.so"
+        }
+      ]
+    }
+  ],
+  "showType": 1
+}

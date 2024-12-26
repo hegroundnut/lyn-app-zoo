@@ -1,0 +1,17 @@
+{
+    "features": "../data/features.bin",
+    "names": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+    ],
+    "images": [
+        "1.jpg",
+        "2.jpg",
+        "3.jpg",
+        "4.jpg",
+        "5.jpg"
+    ]
+}

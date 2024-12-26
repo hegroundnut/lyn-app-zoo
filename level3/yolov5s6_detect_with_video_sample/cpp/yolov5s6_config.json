@@ -1,0 +1,20 @@
+{
+    "config": [
+        {
+            "devicesID": 0,
+            "channels": [
+                {
+                    "input": "../data/MOT16-09.mp4",
+                    "output": "../data/",
+                    "channel": 1,
+                    "modelPath": "../model/yolov5s6_b1_h1280_w1280_c3_iuint8_ofloat16_0000_x7_quant/Net_0",
+                    "labelFilePath": "../common/plugin/postprocess/yolox/label/label.v5x7.json",
+                    "argPostPluginPath": "../common/plugin/postprocess/cross_compiled_lib/libYolov5n6X7PostPlugin.so"
+                }
+            ]
+        }
+    ],
+    "showType": 0,
+    "argOsdPluginPath": "../common/plugin/osd/lib/libOsdPlugin.so",
+    "printStats": 0
+}

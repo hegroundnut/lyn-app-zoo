@@ -1,0 +1,19 @@
+{
+    "config": [
+        {
+            "devicesID": 0,
+            "channels": [
+                {
+                    "input": "../data/MOT16-09.mp4",
+                    "output": "../data/",
+                    "channel": 1,
+                    "modelPath": "../model/yolov8s-seg_b1_h640_w640_c3_iuint8_ofloat32_0000/Net_0",
+                    "argPostPluginPath": "../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so"
+                }
+            ]
+        }
+    ],
+    "showType": 0,
+    "argOsdPluginPath": "../common/plugin/osd-opencv/lib/libOsdPlugin.so",
+    "printStats": 0
+}

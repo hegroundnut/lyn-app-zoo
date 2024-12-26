@@ -1,0 +1,18 @@
+{
+  "config": [
+    {
+      "devicesID": 0,
+      "channels": [
+        {
+          "channel": 1,
+          "input": "../../../../yolov6_track/data/test.mp4",
+          "modelPath": "../../../../yolov6_track/model/yolov6m/Net_0/",
+          "osdPlugin": "../../../common/plugin/osd/lib/libOsdPlugin.so",
+          "postPlugin": "../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so",
+          "labelFile": "../../../common/plugin/postprocess/yolox/label/label.v5x7.json"
+        }
+      ]
+    }
+  ],
+  "showType": 1
+}
