@@ -54,7 +54,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -i cars_10s.mp4 -m1 yolov5s/Net_0/ -m2= model_deepsort_12864_1150_b20/Net_0/ -p1 libYolov5X7PostPlugin.so -p2 libDeepsortPlugin.so -o libOsdPlugin.so -l label.v5x7.json -d 0 -c 2 -s 1
+python3 main.py -i cars_10s.mp4 -m1 yolov5s/Net_0/ -m2 model_deepsort_12864_1150_b20/Net_0/ -p1 libYolov5X7PostPlugin.so -p2 libDeepsortPlugin.so -o libOsdPlugin.so -l label.v5x7.json -d 0 -c 2 -s 1
 
 ```
 
@@ -63,12 +63,12 @@ python3 main.py -i cars_10s.mp4 -m1 yolov5s/Net_0/ -m2= model_deepsort_12864_115
 正确运行后，会打印如下信息
 
 ```bash
-channel 0_0, fps 37 
-channel 0_0, fps 42 
-channel 0_0, fps 41 
-channel 0_0, fps 41 
-channel 0_0, fps 41 
-channel 0_0, fps 42 
+channel 0_0, fps 37
+channel 0_0, fps 42
+channel 0_0, fps 41
+channel 0_0, fps 41
+channel 0_0, fps 41
+channel 0_0, fps 42
 channel 0_0, fps 41
 ```
 

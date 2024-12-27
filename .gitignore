@@ -11,4 +11,3 @@ __pycache__/
 /model/*
 /data/*
 bin/
-*.so
