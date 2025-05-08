@@ -81,7 +81,7 @@ class LynSegBox(ctypes.Structure):
 class LynSegBoxesInfo(ctypes.Structure):
     _fields_ = [
         ("boxesNum", ctypes.c_uint16),
-        ("boxes", LynSegBox * 128),
+        ("boxes", LynSegBox * BOXNUM),
         ("maskData", ctypes.POINTER(ctypes.c_uint8)),
         ("maskDataLen", ctypes.c_uint32)
     ]
@@ -97,6 +97,45 @@ class SegmentPostProcessInfo_t(ctypes.Structure):
         ("fatio", ctypes.c_double),
         ("output_tensor", ctypes.c_void_p),
         ("boxesInfo", ctypes.c_void_p),
+    ]
+
+class LynPosePoint(ctypes.Structure):
+    _fields_ = [
+        ("kps", ctypes.c_float * (17 * 3))
+    ]
+
+class LynPoseInfo(ctypes.Structure):
+    _fields_ = [
+        ("boxesNum", ctypes.c_uint16),
+        ("points", LynPosePoint *BOXNUM),
+        ("boxes", bbox * BOXNUM)
+    ]
+
+class PosePostProcessInfo_t(ctypes.Structure):
+    _fields_ = [
+        ("img_width", ctypes.c_int),
+        ("img_height", ctypes.c_int),
+        ("model_width", ctypes.c_int),
+        ("model_height", ctypes.c_int),
+        ("padx", ctypes.c_int),
+        ("pady", ctypes.c_int),
+        ("ratio", ctypes.c_double),
+        ("output_tensor", ctypes.c_void_p),
+        ("poseInfo", ctypes.c_void_p),
+    ]
+
+class YowoPostInfo_t(ctypes.Structure):
+    _fields_ = [
+        ("img_width", ctypes.c_int),
+        ("img_height", ctypes.c_int),
+        ("conf_threshold", ctypes.c_float),
+        ("nms_threshold", ctypes.c_float),
+        ("vis_threshold", ctypes.c_float),
+        ("model_input_h", ctypes.c_int),
+        ("model_input_w", ctypes.c_int),
+        ("model_output_len", ctypes.c_int),
+        ("boxesInfo", ctypes.c_void_p),
+        ("output_tensor", ctypes.c_void_p),
     ]
 
 class OSD_PARAM_T(ctypes.Structure):

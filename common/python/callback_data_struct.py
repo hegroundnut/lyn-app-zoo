@@ -80,7 +80,7 @@ class cb_data:
 
 class detect_frame:
     def __init__(self) -> None:
-        self.host_box_info = ''
-        self.device_box_info = ''
+        self.host_box_info = None
+        self.device_box_info = None
         self.frame = sdk.lyn_frame_t()
         self.reconnect = False

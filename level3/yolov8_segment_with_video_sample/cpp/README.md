@@ -24,12 +24,15 @@ mkdir build && cd build && cmake .. && make
 在bin目录生成`yolov8s_segment_with_video_sample`可执行文件
 
 ## 2. 运行
+
+注意：本示例后处理so是host侧运行
+
 1 准备测试的MP4文件(如data目录下的MOT16-09.mp4)
 
 2 在bin目录下运行
 ```bash
 cd bin/
-./yolov8s_segment_with_video_sample -i=../data/MOT16-09.mp4 -c=1
+./yolov8s_segment_with_video_sample -i=../data/MOT16-09.mp4 -c=1 --device_id=0 --input_video=../data/MOT16-09.mp4 --yolov8s-seg_model=../model/yolov8s-seg_b1_h640_w640_c3_iuint8_ofloat32_0000/Net_0 --osd_plugin=../common/plugin/osd-opencv/lib/libOsdPlugin.so --post_plugin=../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so --print_stats=0 --show_type=0
 
 或者使用以下命令：
 

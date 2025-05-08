@@ -439,6 +439,8 @@ def main():
             )
         )
 
+        error_check(sdk.lyn_synchronize_stream(stream))
+
         pHostRecogInfo_c = pythonapi.PyCapsule_GetPointer(pHostRecogInfo, None)
         c_recog_info = ctypes.cast(pHostRecogInfo_c, ctypes.POINTER(Box)).contents
 

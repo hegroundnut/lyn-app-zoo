@@ -61,6 +61,16 @@ typedef struct {
   uint32_t maskDataLen;
 } lynSegBoxesInfo;
 
+typedef struct {
+  float kps[17 * 3];
+} lynPosePoint;
+
+typedef struct {
+  uint16_t boxesNum;          // box数量
+  lynPosePoint points[BOX_MAX_NUM];
+  lynBox boxes[BOX_MAX_NUM];  // box信息
+} lynPoseInfo;
+
 #ifdef __cplusplus
 }
 #endif

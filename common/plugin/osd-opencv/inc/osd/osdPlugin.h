@@ -44,26 +44,25 @@ extern "C" {
 // int osdDraw(OSD_PARAM_T *param);
 
 
-// typedef struct {
-//     unsigned char *imgData; // 原始图像数据
-//     int width; 
-//     int height;
-//     int channels = 3;
+typedef struct {
+    unsigned char *imgData; // 原始图像数据
+    int width; 
+    int height;
+    int channels = 3;
 
-//     int num_point = 17;
-//     float _kpsVThrehold = 0.5f;
+    int num_point = 17;
+    float _kpsVThrehold = 0.5f;
 
-//     void *pointsData;           
-//     int targetNum; // 目标信息数组(pointsData)长度
-// } POSE_PARAM_T; //人体姿态17点画点和连线
+    void *poseInfo;           
+} POSE_PARAM_T; //人体姿态17点画点和连线
 
-// /**
-//  * @brief pose
-//  *
-//  * @param  param
-//  * @return int
-//  */
-// int poseDraw(POSE_PARAM_T *param);
+/**
+ * @brief pose
+ *
+ * @param  param
+ * @return int
+ */
+int poseDraw(POSE_PARAM_T *param);
 
 typedef struct {
     void *boxesInfo;            // box信息

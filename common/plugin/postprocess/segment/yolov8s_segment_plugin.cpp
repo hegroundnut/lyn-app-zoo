@@ -1,7 +1,7 @@
 #include "segment_post_process.h"
 #include "string.h"
 
-#include <sys/time.h>
+#include "typeConv.hpp"
 #include <algorithm>
 #include <cmath>
 #include <future>
@@ -9,9 +9,9 @@
 #include <iostream>
 #include <opencv2/opencv.hpp>
 #include <string>
+#include <sys/time.h>
 #include <utility>
 #include <vector>
-#include "typeConv.hpp"
 #ifdef LYNXI_PLUGIN
 #include "lyn_plugin_dev.h"
 #endif
@@ -26,51 +26,56 @@ struct SegmentConfig {
   std::vector<std::string> class_names;
 };
 
-// 配置
+// 配置类别
+#define CLASS_NUM 80
 const SegmentConfig default_segment_config = {
-    80, 0.25, 0.45, 0.5, 32, {"person",        "bicycle",      "car",
-                              "motorcycle",    "airplane",     "bus",
-                              "train",         "truck",        "boat",
-                              "traffic light", "fire hydrant", "stop sign",
-                              "parking meter", "bench",        "bird",
-                              "cat",           "dog",          "horse",
-                              "sheep",         "cow",          "elephant",
-                              "bear",          "zebra",        "giraffe",
-                              "backpack",      "umbrella",     "handbag",
-                              "tie",           "suitcase",     "frisbee",
-                              "skis",          "snowboard",    "sports ball",
-                              "kite",          "baseball bat", "baseball glove",
-                              "skateboard",    "surfboard",    "tennis racket",
-                              "bottle",        "wine glass",   "cup",
-                              "fork",          "knife",        "spoon",
-                              "bowl",          "banana",       "apple",
-                              "sandwich",      "orange",       "broccoli",
-                              "carrot",        "hot dog",      "pizza",
-                              "donut",         "cake",         "chair",
-                              "couch",         "potted plant", "bed",
-                              "dining table",  "toilet",       "tv",
-                              "laptop",        "mouse",        "remote",
-                              "keyboard",      "cell phone",   "microwave",
-                              "oven",          "toaster",      "sink",
-                              "refrigerator",  "book",         "clock",
-                              "vase",          "scissors",     "teddy bear",
-                              "hair drier",    "toothbrush"}};
+    CLASS_NUM,
+    0.25,
+    0.45,
+    0.5,
+    32,
+    {"person",        "bicycle",      "car",
+     "motorcycle",    "airplane",     "bus",
+     "train",         "truck",        "boat",
+     "traffic light", "fire hydrant", "stop sign",
+     "parking meter", "bench",        "bird",
+     "cat",           "dog",          "horse",
+     "sheep",         "cow",          "elephant",
+     "bear",          "zebra",        "giraffe",
+     "backpack",      "umbrella",     "handbag",
+     "tie",           "suitcase",     "frisbee",
+     "skis",          "snowboard",    "sports ball",
+     "kite",          "baseball bat", "baseball glove",
+     "skateboard",    "surfboard",    "tennis racket",
+     "bottle",        "wine glass",   "cup",
+     "fork",          "knife",        "spoon",
+     "bowl",          "banana",       "apple",
+     "sandwich",      "orange",       "broccoli",
+     "carrot",        "hot dog",      "pizza",
+     "donut",         "cake",         "chair",
+     "couch",         "potted plant", "bed",
+     "dining table",  "toilet",       "tv",
+     "laptop",        "mouse",        "remote",
+     "keyboard",      "cell phone",   "microwave",
+     "oven",          "toaster",      "sink",
+     "refrigerator",  "book",         "clock",
+     "vase",          "scissors",     "teddy bear",
+     "hair drier",    "toothbrush"}};
 
-template <typename T>
-T vectorProduct(const std::vector<T>& vec) {
+template <typename T> T vectorProduct(const std::vector<T> &vec) {
   T product = 1;
-  for (const auto& element : vec) {
+  for (const auto &element : vec) {
     product *= element;
   }
   return product;
 }
 
-int lynSegmentPostProcess(SegmentPostProcessInfo_t* post_info) {
+int lynSegmentPostProcess(SegmentPostProcessInfo_t *post_info) {
   using namespace std;
   using namespace cv;
 
-  float* output_tensor = (float*)post_info->output_tensor;
-  lynSegBoxesInfo* boxesInfo = post_info->boxesInfo;
+  float *output_tensor = (float *)post_info->output_tensor;
+  lynSegBoxesInfo *boxesInfo = post_info->boxesInfo;
 
   cv::Vec4d params{post_info->fatio, post_info->fatio, (double)post_info->padx,
                    (double)post_info->pady};
@@ -82,33 +87,33 @@ int lynSegmentPostProcess(SegmentPostProcessInfo_t* post_info) {
   shapeTmp += net_height / 16 * net_width / 16;
   shapeTmp += net_height / 32 * net_width / 32;
 
-  vector<int> out1Shape{1, 116, shapeTmp};
+  vector<int> out1Shape{1, CLASS_NUM + 4 + 32, shapeTmp};
   vector<int> out2Shape{1, 32, net_height / 4, net_width / 4};
   int seg_width = out2Shape[3];
   int seg_height = out2Shape[2];
 
   std::vector<cv::Mat> net_outputs;
 
-  float* pp = output_tensor;
+  float *pp = output_tensor;
   Mat out1(out1Shape, CV_32F, pp);
   Mat out2(out2Shape, CV_32F, pp + vectorProduct(out1Shape));
 
   net_outputs.push_back(out1);
   net_outputs.push_back(out2);
 
-  vector<int> class_ids;      // res-class_id
-  vector<float> confidences;  // res-conf
-  vector<Rect> boxes;         // res-box
+  vector<int> class_ids;     // res-class_id
+  vector<float> confidences; // res-conf
+  vector<Rect> boxes;        // res-box
   vector<Mat> picked_proposals;
 
   int netOut_width = default_segment_config.class_names.size() + 4 +
-                     default_segment_config._segChannels;  // 4 + 80 + 32 = 116
+                     default_segment_config._segChannels; // 4 + 80 + 32 = 116
   Mat output0 = Mat(Size(net_outputs[0].size[2], net_outputs[0].size[1]),
-                    CV_32F, (float*)net_outputs[0].data)
-                    .t();  //[bs,116,8400]=>[bs,8400,116]
+                    CV_32F, (float *)net_outputs[0].data)
+                    .t(); //[bs,116,8400]=>[bs,8400,116]
 
-  int rows = output0.rows;  // 8400
-  float* pdata = (float*)output0.data;
+  int rows = output0.rows; // 8400
+  float *pdata = (float *)output0.data;
   for (int r = 0; r < rows; ++r) {
     Mat scores(1, default_segment_config.class_names.size(), CV_32FC1,
                pdata + 4);
@@ -140,7 +145,7 @@ int lynSegmentPostProcess(SegmentPostProcessInfo_t* post_info) {
       confidences.push_back(max_class_socre);
       boxes.push_back(Rect(left, top, int(w + 0.5), int(h + 0.5)));
     }
-    pdata += netOut_width;  // next line
+    pdata += netOut_width; // next line
   }
   // NMS
   vector<int> nms_result;
@@ -157,7 +162,7 @@ int lynSegmentPostProcess(SegmentPostProcessInfo_t* post_info) {
   for (int i = 0; i < boxesInfo->boxesNum; i++) {
     int idx = nms_result[i];
 
-    lynSegBox& segBox = boxesInfo->boxes[i];
+    lynSegBox &segBox = boxesInfo->boxes[i];
 
     Rect tmpBox = boxes[idx] & holeImgRect;
     segBox.score = confidences[idx];
@@ -229,7 +234,7 @@ int lynSegmentPostProcess(SegmentPostProcessInfo_t* post_info) {
     boxesInfo->maskDataLen += mask.cols * mask.rows;
 
     std::shared_ptr<u_int8_t> maskPtr = std::shared_ptr<u_int8_t>(
-        new u_int8_t[mask.cols * mask.rows], [](u_int8_t* p) { delete[] p; });
+        new u_int8_t[mask.cols * mask.rows], [](u_int8_t *p) { delete[] p; });
     std::memcpy(maskPtr.get(), mask.data, mask.total() * mask.elemSize());
 
     vecMaskDataPtr.push_back(maskPtr);

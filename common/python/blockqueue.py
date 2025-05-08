@@ -39,3 +39,7 @@ class block_queue:
         with self.__mutex:
             ret = len(self.__queue)
             return ret
+
+    def clear(self):
+        with self.__mutex:
+            self.__queue.clear()

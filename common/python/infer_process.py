@@ -143,7 +143,7 @@ class infer_process:
         )
         self.attr.width = self.vdec_out_info.width
         self.attr.height = self.vdec_out_info.height
-        self.batch_size = 1
+
         # 创建对象池
         self.ipe_output_mem_pool = bufferpool.buffer_pool(
             self.ipe_output_size * self.batch_size, 5
@@ -174,6 +174,9 @@ class infer_process:
 
     def get_ctx(self):
         return self.__ctx
+
+    def get_model(self):
+        return self.__model
 
     def get_vdec_attr(self):
         return self.__vdec_attr
@@ -833,6 +836,46 @@ def start_process(target, channel_infos, cancel_flag):
         for channel_thread in channel_threads:
             channel_thread.join()
 
+import multiprocessing
+
+def start_process_p(target, channel_infos, cancel_flag):
+    channel_processes = []
+    video_frames = []
+    
+    for channel_info in channel_infos:
+        # 使用多进程专用队列
+        video_frame = multiprocessing.Queue(10)
+        video_frames.append(video_frame)
+        
+        # 创建进程并传递参数
+        channel_process = multiprocessing.Process(
+            target=target,
+            args=(channel_info, video_frame)
+        )
+        channel_process.start()
+        channel_processes.append(channel_process)
+    
+    if channel_infos[0].show_type == 0:
+        global grid, cell_width, cell_height
+        if len(channel_infos) == 1:
+            cell_width, cell_height = 1280, 720
+        elif len(channel_infos) <= 9:
+            cell_width, cell_height = 640, 360
+        else:
+            cell_width, cell_height = 480, 270
+        channels = 3
+        row_num, col_num = get_row_col_num(len(channel_infos), cell_width, cell_height)
+        cv2.namedWindow(get_current_process_name(), cv2.WINDOW_NORMAL)
+        cv2.resizeWindow(
+            get_current_process_name(), col_num * cell_width, row_num * cell_height
+        )
+        grid = np.zeros(
+            (row_num * cell_height, col_num * cell_width, channels), dtype=np.uint8
+        )
+        show_grid_video(video_frames, cancel_flag)
+    else:
+        for process in channel_processes:
+            process.join()
 
 def get_channel_infos(args):
     channel_infos = []
@@ -867,7 +910,7 @@ def get_channel_infos(args):
                     channel_infos.append(channel_info)
     else:
         # 若不通过json配置，则channel_info相当于args
-        for device_id in range(len(device_ids)):
+        for device_id in device_ids:
             for channel in range(args.channel_num):
                 channel_info = copy.deepcopy(args)
                 channel_info.device_id = device_id

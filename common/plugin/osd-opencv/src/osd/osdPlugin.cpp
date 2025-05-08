@@ -202,130 +202,129 @@ std::wstring UTF8ToWstring(char *text) {
 //   return 0;
 // }
 
-// const std::vector<std::vector<unsigned int>> KPS_COLORS =
-//    {{0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {51,  153, 255},
-//     {51,  153, 255},
-//     {51,  153, 255},
-//     {51,  153, 255},
-//     {51,  153, 255},
-//     {51,  153, 255}};
+const std::vector<std::vector<unsigned int>> KPS_COLORS =
+   {{0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {51,  153, 255},
+    {51,  153, 255},
+    {51,  153, 255},
+    {51,  153, 255},
+    {51,  153, 255},
+    {51,  153, 255}};
 
-// const std::vector<std::vector<unsigned int>> SKELETON =
-//    {{16, 14},
-//     {14, 12},
-//     {17, 15},
-//     {15, 13},
-//     {12, 13},
-//     {6,  12},
-//     {7,  13},
-//     {6,  7},
-//     {6,  8},
-//     {7,  9},
-//     {8,  10},
-//     {9,  11},
-//     {2,  3},
-//     {1,  2},
-//     {1,  3},
-//     {2,  4},
-//     {3,  5},
-//     {4,  6},
-//     {5,  7}};
+const std::vector<std::vector<unsigned int>> SKELETON =
+   {{16, 14},
+    {14, 12},
+    {17, 15},
+    {15, 13},
+    {12, 13},
+    {6,  12},
+    {7,  13},
+    {6,  7},
+    {6,  8},
+    {7,  9},
+    {8,  10},
+    {9,  11},
+    {2,  3},
+    {1,  2},
+    {1,  3},
+    {2,  4},
+    {3,  5},
+    {4,  6},
+    {5,  7}};
 
-// const std::vector<std::vector<unsigned int>> LIMB_COLORS =
-//    {{51,  153, 255},
-//     {51,  153, 255},
-//     {51,  153, 255},
-//     {51,  153, 255},
-//     {255, 51,  255},
-//     {255, 51,  255},
-//     {255, 51,  255},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {255, 128, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0},
-//     {0,   255, 0}};
+const std::vector<std::vector<unsigned int>> LIMB_COLORS =
+   {{51,  153, 255},
+    {51,  153, 255},
+    {51,  153, 255},
+    {51,  153, 255},
+    {255, 51,  255},
+    {255, 51,  255},
+    {255, 51,  255},
+    {255, 128, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {255, 128, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0},
+    {0,   255, 0}};
 
-// typedef struct {
-//   //特征点信息
-//   float kps[17*3];
-// } POINT_INFO;
+int poseDraw(POSE_PARAM_T *param) {
+  if (param->poseInfo == nullptr) {
+    return 0;
+  }
 
-// int poseDraw(POSE_PARAM_T *param) {
-//   if (param->pointsData == nullptr || param->targetNum == 0) {
-//     return 0;
-//   }
+  param->imgData = (unsigned char *)lynPluginGetVirtAddr(param->imgData);
+  if (param->imgData == nullptr) {
+    LOG_PLUGIN_E("get imgData addr error");
+    return -1;
+  }
 
-//   param->imgData = (unsigned char *)lynPluginGetVirtAddr(param->imgData);
-//   if (param->imgData == nullptr) {
-//     LOG_PLUGIN_E("get imgData addr error");
-//     return -1;
-//   }
+  lynPoseInfo *poseInfo = (lynPoseInfo*)lynPluginGetVirtAddr(param->poseInfo); 
+  if (poseInfo == nullptr) {
+    LOG_PLUGIN_E("get poseInfo addr error\n");
+    return -1;
+  }
 
-//   POINT_INFO *pointsData = (POINT_INFO
-//   *)lynPluginGetVirtAddr(param->pointsData); if (pointsData == nullptr) {
-//     LOG_PLUGIN_E("get pointsData addr error\n");
-//     return -1;
-//   }
+  if (poseInfo->boxesNum == 0) {
+    return 0;
+  }
 
-//   int bytesPerChannel = sizeof(unsigned char);
-//   int bytesPerRow = param->width * param->channels * bytesPerChannel;
-//   cv::Mat mat(param->height, param->width, CV_8UC(param->channels),
-//   param->imgData, bytesPerRow);
+  int bytesPerChannel = sizeof(unsigned char);
+  int bytesPerRow = param->width * param->channels * bytesPerChannel;
+  cv::Mat mat(param->height, param->width, CV_8UC(param->channels),
+  param->imgData, bytesPerRow);
 
-//   for (int i = 0; i < param->targetNum; i++) {
-//     POINT_INFO *pInfo = pointsData + i;
-//     auto kps = pInfo->kps;
-//     for (int k = 0; k < param->num_point + 2; k++){
-//       // 关键点绘制
-//       if (k < param->num_point){
-//           int kps_x = std::round(kps[k * 3]);
-//           int kps_y = std::round(kps[k * 3 + 1]);
-//           float kps_s = kps[k * 3 + 2];
+  for (int i = 0; i < poseInfo->boxesNum; i++) {
+    lynPosePoint *pInfo = &poseInfo->points[i];
+    auto kps = pInfo->kps;
+    for (int k = 0; k < param->num_point + 2; k++){
+      // 关键点绘制
+      if (k < param->num_point){
+          int kps_x = std::round(kps[k * 3]);
+          int kps_y = std::round(kps[k * 3 + 1]);
+          float kps_s = kps[k * 3 + 2];
 
-//           if (kps_s > param->_kpsVThrehold){
-//               cv::Scalar kps_color =
-//               cv::Scalar(KPS_COLORS[k][0],KPS_COLORS[k][1],KPS_COLORS[k][2]);
-//               cv::circle(mat, {kps_x, kps_y}, 5, kps_color, -1);
-//           }
-//       }
+          if (kps_s > param->_kpsVThrehold){
+              cv::Scalar kps_color =
+              cv::Scalar(KPS_COLORS[k][0],KPS_COLORS[k][1],KPS_COLORS[k][2]);
+              cv::circle(mat, {kps_x, kps_y}, 5, kps_color, -1);
+          }
+      }
 
-//       auto &ske = SKELETON[k];
-//       int pos1_x = std::round(kps[(ske[0] -1) * 3]);
-//       int pos1_y = std::round(kps[(ske[0] -1) * 3 + 1]);
+      auto &ske = SKELETON[k];
+      int pos1_x = std::round(kps[(ske[0] -1) * 3]);
+      int pos1_y = std::round(kps[(ske[0] -1) * 3 + 1]);
 
-//       int pos2_x = std::round(kps[(ske[1] -1) * 3]);
-//       int pos2_y = std::round(kps[(ske[1] -1) * 3 + 1]);
+      int pos2_x = std::round(kps[(ske[1] -1) * 3]);
+      int pos2_y = std::round(kps[(ske[1] -1) * 3 + 1]);
 
-//       float pos1_s = kps[(ske[0] -1) * 3 + 2];
-//       float pos2_s = kps[(ske[1] -1) * 3 + 2];
+      float pos1_s = kps[(ske[0] -1) * 3 + 2];
+      float pos2_s = kps[(ske[1] -1) * 3 + 2];
 
-//       if (pos1_s > param->_kpsVThrehold && pos2_s > param->_kpsVThrehold){
-//           cv::Scalar limb_color = cv::Scalar(LIMB_COLORS[k][0],
-//           LIMB_COLORS[k][1], LIMB_COLORS[k][2]); cv::line(mat, {pos1_x,
-//           pos1_y}, {pos2_x, pos2_y}, limb_color, 2);
-//       }
-//     }
-//   }
-//   return 0;
-// }
+      if (pos1_s > param->_kpsVThrehold && pos2_s > param->_kpsVThrehold){
+          cv::Scalar limb_color = cv::Scalar(LIMB_COLORS[k][0],
+          LIMB_COLORS[k][1], LIMB_COLORS[k][2]); cv::line(mat, {pos1_x,
+          pos1_y}, {pos2_x, pos2_y}, limb_color, 2);
+      }
+    }
+  }
+  return 0;
+}
 
 const std::vector<cv::Scalar> color80{
     cv::Scalar(128, 77, 207),  cv::Scalar(65, 32, 208),

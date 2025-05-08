@@ -56,7 +56,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -c=1 -s=1
+python3 main.py -c=1 -s=1 -i ../../../data/humans_5x.mp4 -l ../../../data/face_config.json -m1 ../../../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0 --face_detect_post_plugin ../../../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so -m2 ../../../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 --osd_plugin ../../../common/plugin/osd/lib/libOsdPlugin.so -s 1
 
 ```
 

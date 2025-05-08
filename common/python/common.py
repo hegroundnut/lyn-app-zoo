@@ -41,7 +41,7 @@ def half2float(ib):
 
 def error_check(condition, log=""):
     if condition:
-        print("\n****** {} ERROR: {}".format(datetime.now(), log))
+        print("\n****** {} ERROR: {} condition: {}".format(datetime.now(), log, condition))
         os._exit(-1)
 
 
@@ -216,3 +216,13 @@ class ModelInfo:
 
     def unload_model(self):
         error_check(sdk.lyn_unload_model(self.model))
+
+SDK_DTYPE = {
+    sdk.lyn_data_type_t.DT_INT8: 'int8',
+    sdk.lyn_data_type_t.DT_UINT8: 'uint8',
+    sdk.lyn_data_type_t.DT_INT32: 'int32',
+    sdk.lyn_data_type_t.DT_UINT32: 'uint32',
+    sdk.lyn_data_type_t.DT_FLOAT: 'float32',
+    sdk.lyn_data_type_t.DT_FLOAT16: 'float16',
+    sdk.lyn_data_type_t.DT_UINT16: 'uint16',
+}

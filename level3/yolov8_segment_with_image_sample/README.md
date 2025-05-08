@@ -8,3 +8,6 @@
 
 - [C++例程](./cpp)
 - [Python例程](./python)
+
+## 类别数说明
+示例中模型和后处理类别数为80，如果使用的是非80类别的模型，需要修改后处理配置，lynappzoo/common/plugin/postprocess/segment/yolov8s_segment_plugin.cpp中的CLASS_NUM与default_segment_config

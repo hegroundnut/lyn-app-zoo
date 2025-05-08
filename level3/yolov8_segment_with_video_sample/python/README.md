@@ -19,6 +19,8 @@ pip install /usr/local/lynxi/sdk/pysdk/whl/pylynchipsdk-1.17.1-py39-none-linux_x
 
 ## 2. 运行
 
+注意：本示例后处理so是host侧运行
+
 ### 2.1 参数说明
 
 ```bash

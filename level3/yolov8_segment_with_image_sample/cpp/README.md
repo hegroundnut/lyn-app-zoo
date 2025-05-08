@@ -24,12 +24,15 @@ mkdir build && cd build && cmake .. && make
 在bin目录生成`yolov8_segment_with_image_sample`可执行文件
 
 ## 2. 运行
+
+注意：本示例后处理so是host侧运行
+
 1 准备测试的JPEG文件(如data目录下的test.jpeg)
 
 2 在bin目录下运行
 ```bash
 cd bin/
-./yolov8_segment_with_image_sample ../data/test.jpeg ../output.jpeg 0 --post_plugin=../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so
+./yolov8_segment_with_image_sample ../data/test.jpeg ../output.jpeg 0 --post_plugin=../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so -yolov8seg_model=../model/yolov8s-seg_b1_h640_w640_c3_iuint8_ofloat32_0000/Net_0 --osd_plugin=../common/plugin/osd-opencv/lib/libOsdPlugin.so
 
 参数说明:
 Usage: yolov8_segment_with_image_sample [params] input_image output_image device_id

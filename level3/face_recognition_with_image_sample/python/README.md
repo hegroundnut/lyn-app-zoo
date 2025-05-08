@@ -39,7 +39,7 @@ usage: face_recog.py [-h] [--face_lib_config face_lib_config] [--face_detect_mod
 python3 face_lib_maker.py ../../../data/face_images ../../../data/face_config.json ../../../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 0
 
 - 人脸识别
-python3 face_recog.py ../../../data/test1.jpeg ./output.jpeg 0
+python3 face_recog.py ../../../data/test1.jpeg ./output.jpeg 0 --face_lib_config ../../../data/face_config.json --face_detect_model ../../../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0 --face_detect_post_plugin ../../../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so --face_feature_model ../../../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 --osd_plugin ../../../common/plugin/osd/lib/libOsdPlugin.so
 
 ```
 
