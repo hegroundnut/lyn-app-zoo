@@ -42,36 +42,39 @@ mkdir build && cd build && cmake .. && make
 在bin目录下运行
 
 ```bash
-Usage: pp_ocr_sample [params] input_video
+./pp_ocr_sample [OPTIONS] [input_image]
 
-        -?, -h, --help (value:true)
-                print help information.
-        --clsModelPath, --m2 (value:../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0)
-                cls ocr model path
-        -d, --device_id (value:0)
-                test device number which can be 0~N-1 (N is device count), eg.:0,1,2
-        --detectModelPath, --m1 (value:../model/paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0)
-                detect model path
-        --detectPostPlugPath, -p (value:../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so)
-                detect post process plugin path
-        -k, --keysFilePath (value:../data/ppocr_keys_v1.txt)
-                ppocr keys file path
-        --m3, --recModelPath (value:../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0)
-                rec ocr model path
-        -o, --osdPlugPath (value:../common/plugin/osd/lib/libOsdPlugin.so)
-                osd plugin path
 
-        input_video (value:../data/carplate.mp4)
-                input MP4 video file path
+POSITIONALS:
+  input_image TEXT [../data/pp_ocr_sample/ocr_sample.jpeg] 
+                              input jpeg file path 
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+          --m1, --detectModelPath TEXT [../model/paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0]  
+                              detect model path 
+  -p,     --detectPostPlugPath TEXT [../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so]  
+                              detect post process plugin path 
+          --m2, --clsModelPath TEXT [../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0]  
+                              cls ocr model path 
+          --m3, --recModelPath TEXT [../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0]  
+                              rec ocr model path 
+  -k,     --keysFilePath TEXT [../data/pp_ocr_sample/ppocr_keys_v1.txt]  
+                              ppocr keys file path 
+  -o,     --osdPlugPath TEXT [../common/plugin/osd/lib/libOsdPlugin.so]  
+                              osd plugin path 
+  -d,     --device_id TEXT [0]  
+                              test device number which can be 0~N-1 (N is device count), 
+                              eg.:0,1,2 
 
 cd bin/
-./pp_ocr_sample input --m1=detModelPath --m2=clsModelPath --m3=recModelPath -d=deviceNum -p=postpluginPath -o=osdpluginPath -k=ppocr_keys_v1.txt
+./pp_ocr_sample input_image --m1 detModelPath --m2 clsModelPath --m3 recModelPath -d deviceNum -p postpluginPath -o osdpluginPath -k ppocr_keys_v1.txt
 ```
 
 比如
 
 ``` bash
-./pp_ocr_sample ../data/ocr_sample.jpeg --m1=../model/paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0 --m2=../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 --m3=../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 -d=0 -p=../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so -o=../common/plugin/osd/lib/libOsdPlugin.so -k=../data/ppocr_keys_v1.txt
+./pp_ocr_sample ../data/pp_ocr_sample/ocr_sample.jpeg --m1 ../model/paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0 --m2 ../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 --m3 ../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 -d 0 -p ../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so -o ../common/plugin/osd/lib/libOsdPlugin.so -k ../data/pp_ocr_sample/ppocr_keys_v1.txt
 ```
 
 运行后可直接显示图片，并且识别结果叠加在图片上。

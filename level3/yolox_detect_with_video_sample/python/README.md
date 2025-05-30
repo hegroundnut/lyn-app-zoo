@@ -49,7 +49,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -i ../../../data/MOT16-09.mp4 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYoloXPostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../../../model/yolox_s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -s 0 -c 1
+python3 main.py -i ../../../data/yolox_detect_with_video_sample/MOT16-09.mp4 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYoloXPostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../../../model/yolox_s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -s 0 -c 1
 
 ```
 

@@ -6,7 +6,8 @@
   - [目录](#目录)
   - [1. 运行环境](#1-运行环境)
   - [2. 运行](#2-运行)
-    - [2.1 参数说明](#21-参数说明)
+    - [2.1 生成人脸库](#21-生成人脸库)
+    - [2.2 参数说明](#22-参数说明)
   - [3. 测试结果](#3-测试结果)
 
 ## 1. 运行环境
@@ -19,7 +20,15 @@ pip install /usr/local/lynxi/sdk/pysdk/whl/pylynchipsdk-1.17.1-py39-none-linux_x
 
 ## 2. 运行
 
-### 2.1 参数说明
+### 2.1 生成人脸库
+
+1 将人脸图片集通过`人脸信息库录入`程序([详细说明](../face_recognition_with_image_sample/README.md))生成人脸信息库
+```bash
+cd level3/face_recognition_with_image_sample/python
+python3 face_lib_maker.py ../../../data/face_recognition_with_video_sample/face_images ../../../data/face_recognition_with_video_sample/face_config_py.json ../../../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 0
+```
+
+### 2.2 参数说明
 
 ```bash
 usage: main.py [-h] [-i INPUT_VIDEO] [-l FACE_LIB] [-d DEVICE_ID] [-c CHANNEL_NUM] [-m1 FACE_DETECT_MODEL] [--face_detect_post_plugin FACE_DETECT_POST_PLUGIN]
@@ -49,14 +58,12 @@ optional arguments:
                         0: show test file directly, 1: save test result to be a file, 2: only save apu + postProcess
   --print_stats PRINT_STATS
                         0: print frame rate only, 1: print more info
-  --config_file CONFIG_FILE
-                        json config path(eg: ../../../data/scrfd_face_recognition_config.json). If set this param, other params will be ignored
 ```
 
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -c=1 -s=1 -i ../../../data/humans_5x.mp4 -l ../../../data/face_config.json -m1 ../../../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0 --face_detect_post_plugin ../../../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so -m2 ../../../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 --osd_plugin ../../../common/plugin/osd/lib/libOsdPlugin.so -s 1
+python3 main.py -c=1 -s=1 -i ../../../data/face_recognition_with_video_sample/humans_5x.mp4 -l ../../../data/face_recognition_with_video_sample/face_config_py.json -m1 ../../../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0 --face_detect_post_plugin ../../../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so -m2 ../../../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 --osd_plugin ../../../common/plugin/osd/lib/libOsdPlugin.so -s 1
 
 ```
 

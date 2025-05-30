@@ -42,41 +42,42 @@ mkdir build && cd build && cmake .. && make
 在bin目录下运行
 
 ```bash
- Usage: object_track_sample [params] input_video
+./object_track_sample [OPTIONS] [input_video]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -c, --channelCount (value:1)
-                process channel count
-        -d, --device_id (value:0)
-                test device number which can be 0~N-1 (N is device count), eg.:0,1,2
-        --detectModelPath, --m1 (value:../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0)
-                detect model path
-        --detectPostPlugPath, --p1 (value:../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so)
-                detect post process plugin path
-        --m2, --trackModelPath (value:../model/model_deepsort_12864_1150_b20/Net_0)
-                track model path
-        -o, --osdPlugPath (value:../common/plugin/osd/lib/libOsdPlugin.so)
-                osd plugin path
-        --p2, --trackPostPlugPath (value:../common/plugin/postprocess/cross_compiled_lib/libDeepsortPlugin.so)
-                track post process plugin path
-        -s, --showType (value:1)
-                0: show test file directly, 1: save test result to be a file
 
-        input_video (value:../data/cars_10s.mp4)
-                input MP4 video file path
+POSITIONALS:
+  input_video TEXT            input MP4 video file path 
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+          --m1, --detectModelPath TEXT [../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0]  
+                              detect model path 
+          --p1, --detectPostPlugPath TEXT [../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so]  
+                              detect post process plugin path 
+          --m2, --trackModelPath TEXT [../model/model_deepsort_12864_1150_b20/Net_0]  
+                              track model path 
+          --p2, --trackPostPlugPath TEXT [../common/plugin/postprocess/cross_compiled_lib/libDeepsortPlugin.so]  
+                              track post process plugin path 
+  -o,     --osdPlugPath TEXT [../common/plugin/osd/lib/libOsdPlugin.so]  
+                              osd plugin path 
+  -d,     --device_id TEXT [0]  
+                              test device number which can be 0~N-1 (N is device count), 
+                              eg.:0,1,2 
+  -c,     --channelCount UINT [1]  
+                              process channel count 
+  -s,     --showType INT [1]  0: show test file directly, 1: save test result to be a file
 
 cd bin/
-./object_track_sample input --m1=detectModelPath --m2=deepsortModelPath -d=deviceNum --p1=yoloPostpluginPath --p2=deepsortPostpluginPath -o=osdpluginPath -s=showType -c=channelCount
+./object_track_sample input_video --m1 detectModelPath --m2 deepsortModelPath -d deviceNum --p1 yoloPostpluginPath --p2 deepsortPostpluginPath -o osdpluginPath -s showType -c channelCount
 ```
 
 比如
 
 ``` bash
-./object_track_sample ../data/cars_10s.mp4 --m1=../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 --m2=../model/model_deepsort_12864_1150_b20/Net_0 -d=0 --p1=../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so --p2=../common/plugin/postprocess/cross_compiled_lib/libDeepsortPlugin.so -o=../common/plugin/osd/lib/libOsdPlugin.so -s=1
+./object_track_sample ../data/object_track_sample/cars_10s.mp4 --m1 ../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 --m2 ../model/model_deepsort_12864_1150_b20/Net_0 -d 0 --p1 ../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so --p2 ../common/plugin/postprocess/cross_compiled_lib/libDeepsortPlugin.so -o ../common/plugin/osd/lib/libOsdPlugin.so -s 1
 ```
 
-运行后可将识别结果叠加在视频上并存储为264文件。
+运行后可将识别结果叠加在视频上并存储为h264文件。
 
 ## 3. 测试结果
 

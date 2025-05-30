@@ -18,7 +18,6 @@
 #include "imageDecoder.h"
 #include "imageEncoder.h"
 #include "ipeParamYolov3.h"
-#include "opencv2/opencv.hpp"
 #include "opencvWindow.hpp"
 #include "osd_plugin.h"
 #include "util.hpp"
@@ -27,14 +26,17 @@
 #include <lyn_api.h>
 #include <nlohmann/json.hpp>
 #include <string>
+#include "CLI/CLI11.hpp"
 
 using namespace std;
 
 using YOLOX_POST_FUNC = int (*)(YoloxPostProcessInfo_t *);
 
-static void hb_dram_objects(cv::Mat &img, lynBoxesInfo *objects) {
+static void hb_dram_objects(cv::Mat &img, lynBoxesInfo *objects)
+{
   cv::Rect_<float> bbox;
-  for (size_t i = 0; i < objects->boxesNum; ++i) {
+  for (size_t i = 0; i < objects->boxesNum; ++i)
+  {
     const lynBox &object = objects->boxes[i];
     bbox.x = object.xmin;
     bbox.y = object.ymin;
@@ -50,7 +52,8 @@ static void hb_dram_objects(cv::Mat &img, lynBoxesInfo *objects) {
 }
 
 void ShowImageWithCV(const std::string &strTitle, uint8_t *pImgData, int iWidth,
-                     int iHeight, int iMiliSec) {
+                     int iHeight, int iMiliSec)
+{
   // cv::Mat imgSrc = cv::Mat(iWidth, iHeight, CV_8UC1, pImgData);
   cv::Mat imgSrc(iHeight * 3 / 2, iWidth, CV_8UC1, pImgData);
 
@@ -59,77 +62,68 @@ void ShowImageWithCV(const std::string &strTitle, uint8_t *pImgData, int iWidth,
   cvtColor(yuvImg, rgbimg, cv::COLOR_YUV2BGR_NV12);
   cv::imshow(strTitle, rgbimg);
 
-  if (iMiliSec > 0) {
+  if (iMiliSec > 0)
+  {
     cv::waitKey(iMiliSec);
   }
 }
 
-int main(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_image | ../data/test.jpeg | input jpeg file path}"
-      "{@output_image | ../output.jpeg | output jpeg file path}"
-      "{@device_id | 0 | lynxi device id}"
-      "{@encode_flag | 1 | 0: show test picture directly with opencv, 1:save "
-      "test result to be a picture file}"
-      "{post_plugin | ../common/plugin/postprocess/lib/libYolov3PostPlugin.so "
-      "| yolov3 post process plugin path}"
-      "{yolov3_model m | "
-      "../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0 | "
-      "yolov3 model path}"
-      "{label_file l | ../common/plugin/postprocess/yolox/label/label.v3.json "
-      "| yolov3 label path}"
-      "{osd_plugin | ../common/plugin/osd/lib/libOsdPlugin.so | osd plugin "
-      "path}"
-      "{help h ? |  | print help information.}";
+int main(int argc, char *argv[])
+{
+  CLI::App app;
+  std::string inputFile;
+  std::string outputFile;
+  int deviceId;
+  int encodeFlag;
+  std::string postPlugin;
+  std::string yolov3Model;
+  std::string labelFile;
+  std::string osdPlugin;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  app.add_option("input_image", inputFile, "input jpeg file path")->default_val("../data/yolov3_detect_image_with_opencv/test.jpeg");
+  app.add_option("output_image", outputFile, "output jpeg file path")->default_val("../output.jpeg");
+  app.add_option("device_id", deviceId, "lynxi device id")->default_val(0);
+  app.add_option("encode_flag", encodeFlag, "0: show test picture directly with OpenCV, 1: save test result to be a picture file")->default_val(1);
+  app.add_option("-p,--post_plugin", postPlugin, "yolov3 post process plugin path")->default_val("../common/plugin/postprocess/lib/libYolov3PostPlugin.so");
+  app.add_option("-m,--yolov3_model", yolov3Model, "yolov3 model path")->default_val("../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0");
+  app.add_option("-l,--label_file", labelFile, "yolov3 label path")->default_val("../common/plugin/postprocess/yolox/label/label.v3.json");
+  app.add_option("-o,--osd_plugin", osdPlugin, "osd plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    return 0;
-  }
+  // 解析命令行参数
+  CLI11_PARSE(app, argc, argv);
 
-  string inputFile = parser.get<string>(0);
-  string outputFile = parser.get<string>(1);
-  int deviceId = parser.get<int>(2);
-  int encodeFlag = parser.get<int>(3);
-  string postPlugin = parser.get<string>("post_plugin");
-  string yolov3Model = parser.get<string>("yolov3_model");
-  string labelFile = parser.get<string>("label_file");
-  string osdPlugin = parser.get<string>("osd_plugin");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return 0;
-  }
-
-  if (!IsFileExist(inputFile)) {
+  if (!IsFileExist(inputFile))
+  {
     cout << "error : input jpeg file is not exsit." << endl;
     return 0;
   }
 
-  if (!IsValidDevice(deviceId)) {
+  if (!IsValidDevice(deviceId))
+  {
     cout << "error : device id is invalid." << endl;
     return 0;
   }
 
-  if (!IsFileExist(postPlugin)) {
+  if (!IsFileExist(postPlugin))
+  {
     cout << "error : yolov3 post process plugin is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(yolov3Model)) {
+  if (!IsFileExist(yolov3Model))
+  {
     cout << "error : yolov3 model is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(labelFile)) {
+  if (!IsFileExist(labelFile))
+  {
     cout << "error : label file is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(osdPlugin)) {
+  if (!IsFileExist(osdPlugin))
+  {
     cout << "error : osd plugin is not exsit." << endl;
     return 0;
   }
@@ -140,7 +134,8 @@ int main(int argc, char *argv[]) {
   nlohmann::json js = nlohmann::json::parse(ss.str());
 
   int labelCount = js.size();
-  if (labelCount == 0) {
+  if (labelCount == 0)
+  {
     cout << "error : label file is not invalid." << endl;
     return 0;
   }
@@ -150,7 +145,8 @@ int main(int argc, char *argv[]) {
   labelList.labels = new LabelInfo[labelCount];
   memset(labelList.labels, 0, sizeof(LabelInfo) * labelCount);
   string labelName;
-  for (int i = 0; i < labelCount; ++i) {
+  for (int i = 0; i < labelCount; ++i)
+  {
     labelName = js[i]["desc"].get<string>();
     strncpy(labelList.labels[i].name, labelName.c_str(),
             sizeof(labelList.labels[i].name) - 1);
@@ -211,13 +207,15 @@ int main(int argc, char *argv[]) {
   post_info.class_num = labelCount;
 
   void *handle = dlopen(postPlugin.c_str(), RTLD_NOW | RTLD_GLOBAL);
-  if (handle == nullptr) {
+  if (handle == nullptr)
+  {
     cout << "error : post plugin load fail." << endl;
     return 0;
   }
   YOLOX_POST_FUNC yoloxPostFunc =
       (YOLOX_POST_FUNC)dlsym(handle, "lynYoloxPostProcess");
-  if (yoloxPostFunc == nullptr) {
+  if (yoloxPostFunc == nullptr)
+  {
     cout << "error : post plugin has no lynYoloxPostProcess function." << endl;
     dlclose(handle);
     return 0;
@@ -253,14 +251,16 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynFree(pDevApuOutData));
   CHECK_ERR(lynFree(pIpeBufOut));
 
-  if (encodeFlag) {
+  if (encodeFlag)
+  {
     // 9. 进行图片编码
     CHECK_ERR(lynMemcpyAsync(stream, decodeImg.data, pHostDecBuf,
                              decodeImg.size, ClientToServer));
     ImageEncoder encoder;
     encoder.EncodeImageAndSave(stream, outputFile, decodeImg, imgInfo);
-
-  } else {
+  }
+  else
+  {
     ShowImageWithCV("Yolov3Image", pHostDecBuf, imgInfo.output.width,
                     imgInfo.output.height, 10 * 1000);
   }
@@ -272,7 +272,8 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynFree(decodeImg.data));
   yolov3ModelInfo.UnLoadModel();
 
-  if (ctx) {
+  if (ctx)
+  {
     CHECK_ERR(lynDestroyContext(ctx));
   }
 

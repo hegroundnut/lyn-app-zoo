@@ -44,14 +44,12 @@ optional arguments:
                         show type
   -c CHANNEL_NUM, --channel_num CHANNEL_NUM
                         channel_num
-  -j CONFIG_FILE, --config_file CONFIG_FILE
-                        config path
 ```
 
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -i ../../../data/MOT16-09.mp4 -m ../../../model/yolov5s6_b1_h1280_w1280_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5n6X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -d 0 -c 1 -s 1
+python3 main.py -i ../../../data/yolov5s6_detect_with_video_sample/MOT16-09.mp4 -m ../../../model/yolov5s6_b1_h1280_w1280_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5n6X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -d 0 -c 1 -s 1
 ```
 
 ## 3. 测试结果

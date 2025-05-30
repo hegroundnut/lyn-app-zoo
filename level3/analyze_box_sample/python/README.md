@@ -4,10 +4,11 @@
 
 - [python示例](#python示例)
   - [目录](#目录)
-  - [1. 功能描述](#1-功能描述)
-  - [2. 原理介绍](#2-原理介绍)
-  - [3. 说明](#3-说明)
-  - [4. 运行](#4-运行)
+  - [analyze\_box\_sample](#analyze_box_sample)
+    - [功能描述](#功能描述)
+    - [原理介绍](#原理介绍)
+    - [说明](#说明)
+    - [运行](#运行)
 
 ## analyze_box_sample
 
@@ -22,7 +23,7 @@ sample 演示如何使用 APU 完成一个推理分类任务,使用 yolov5 模�
 
 ### 说明
 
-本 sample 需要 mnist 输入图像数据和模型文件，图片在工程目录 `data/MOT16-09.mp4`。本 sample 需要使用 lyngor 编译器编译出来的 yolov5 模型，模型位于 `models/yolov5s/Net_0`。本 sample 需要编译好的 plugin 动态库，如何使用 Plugin 详见《LynARMPlugin开发指南》。
+本 sample 需要 mnist 输入图像数据和模型文件，图片在工程目录 `data/MOT16-09.mp4`。本 sample 需要使用 lyngor 编译器编译出来的 yolov5 模型，模型位于 `model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0`。本 sample 需要编译好的 plugin 动态库，如何使用 Plugin 详见《LynARMPlugin开发指南》。
 
 ### 运行
 
@@ -52,7 +53,7 @@ optional arguments:
 比如
 
 ```
-python3 main.py -m /usr/local/lynxi/sdk/sdk-samples/models/yolov5s/Net_0 -v ../../../data/humans_5x.mp4 -p  ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -d 0
+python3 main.py -m ../../../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -v ../../../data/analyze_box_sample/humans_5x.mp4 -p  ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -d 0
 ```
 
 运行后将识别结果叠加在视频上，并保存文件到 ../../../data/MOT16-09_py_result.264。

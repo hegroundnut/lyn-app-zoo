@@ -59,7 +59,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
- python3 main.py -m ../../../model/model_yowo2_ava_224_32_1200113_pre/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYowov2PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -d 0 -s 1 -i ../../../data/MOT16-09.mp4
+ python3 main.py -m ../../../model/model_yowo2_ava_224_32_1200113_pre/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYowov2PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -d 0 -s 1 -i ../../../data/yowov2_video_sample/MOT16-09.mp4
 ```
 
 ## 3. 测试结果

@@ -3,14 +3,15 @@
 #include "../inc/deepsort.h"
 #include <memory>
 #include "lyn_plugin_dev.h"
-#include "tracker.h"
+#include "trackerMgr.h"
 
 template <typename T>
 constexpr const T& clamp(const T& value, const T& lower, const T& upper) {
   return (value < lower) ? lower : ((upper < value) ? upper : value);
 }
 
-static auto mytracker = std::make_shared<tracker>(0.2, 100);
+// static auto mytracker = std::make_shared<tracker>(0.2, 100);
+static TrackerMgr mytrackerMgr;
 
 constexpr uint32_t MAX_BATCH = 20;
 
@@ -40,13 +41,25 @@ static float half2float(int16_t ib) {
   }
 }
 
+void lynCreateTracker(void* args)
+{
+  auto id = reinterpret_cast<int64_t*>(args);
+  mytrackerMgr.CreateTracker(*id);
+}
+
+void lynDestroyTracker(void* args)
+{
+  auto id = reinterpret_cast<int64_t*>(args);
+  mytrackerMgr.DestroyTracker(*id);
+}
+
 void lynDeepsort(void* args) {
   auto deepsortArg = static_cast<DeepsortArg*>(args);
   auto apuBuffer = lynPluginGetVirtAddr(deepsortArg->apuBuffer);
   auto boxInfo = (lynBoxesInfo*)lynPluginGetVirtAddr(deepsortArg->BoxInfo);
 
   auto boxsCount = std::min((uint32_t)boxInfo->boxesNum, MAX_BATCH);
-
+  
   DETECTIONS detections(boxsCount);
   int16_t* int16Ptr = reinterpret_cast<int16_t*>(apuBuffer);
   for (size_t i = 0; i < boxsCount; ++i) {
@@ -60,29 +73,33 @@ void lynDeepsort(void* args) {
     }
   }
 
-  // delete int16Ptr;
-  mytracker->predict();
-  mytracker->update(detections);
-
   lynBoxesInfo* targets =
       (lynBoxesInfo*)lynPluginGetVirtAddr(deepsortArg->targetBoxInfo);
   targets->boxesNum = 0;
 
-  for (size_t i = 0; i < mytracker->tracks.size() && targets->boxesNum < 128; ++i) {
-	Track& track = mytracker->tracks[i];
+  // delete int16Ptr;
+  auto mytracker = mytrackerMgr.GetTracker(deepsortArg->trackerID);
+  if (mytracker.get())
+  {
+    mytracker->predict();
+    mytracker->update(detections);
 
-    if (track.is_confirmed() && track.time_since_update <= 1) {
-      
-	  auto box = track.to_tlwh();
-	  lynBox& target = targets->boxes[targets->boxesNum];
-      target.xmin = clamp((int)box[0], 0, (int)deepsortArg->width - 1);
-      target.ymin = clamp((int)box[1], 0, (int)deepsortArg->height - 1);
-      target.xmax = clamp((int)(box[2] + target.xmin), 0, (int)(deepsortArg->width - 1));
-      target.ymax = clamp((int)(box[3] + target.ymin), 0, (int)(deepsortArg->height - 1));
-      std::string label = std::to_string(track.track_id);
-      strcpy(target.label, label.c_str());
+    for (size_t i = 0; i < mytracker->tracks.size() && targets->boxesNum < 128; ++i) {
+    Track& track = mytracker->tracks[i];
 
-      ++targets->boxesNum;
+      if (track.is_confirmed() && track.time_since_update <= 1) {
+        
+      auto box = track.to_tlwh();
+      lynBox& target = targets->boxes[targets->boxesNum];
+        target.xmin = clamp((int)box[0], 0, (int)deepsortArg->width - 1);
+        target.ymin = clamp((int)box[1], 0, (int)deepsortArg->height - 1);
+        target.xmax = clamp((int)(box[2] + target.xmin), 0, (int)(deepsortArg->width - 1));
+        target.ymax = clamp((int)(box[3] + target.ymin), 0, (int)(deepsortArg->height - 1));
+        std::string label = std::to_string(track.track_id);
+        strcpy(target.label, label.c_str());
+
+        ++targets->boxesNum;
+      }
     }
   }
 };

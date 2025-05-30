@@ -28,7 +28,8 @@
 
 using namespace std;
 
-struct CALLBACKDATA_T {
+struct CALLBACKDATA_T
+{
     std::vector<Channel *> *channels;
     lynFrame_t *result;
     FramePool *recvPool;
@@ -47,7 +48,7 @@ InputType g_inputType = File;
 // 用来记录每个芯片上运行了几个 channel
 static std::map<uint16_t, uint16_t> g_chipChannlMap;
 
-void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<Channel *> &channels)
+void MergeAndDisplay(lynContext_t *context, std::string windowName, std::vector<Channel *> &channels)
 {
     // 1. 设置 context，并创建 stream 等资源
     CHECK_ERR(lynSetCurrentContext(*context));
@@ -64,8 +65,10 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
     window += pow(window, 2) < channelNumber ? 1 : 0;
     std::cout << "window: " << window << std::endl;
     std::vector<ImageMergeInfo> mergeInfos;
-    for (int h = 0; h < window; ++h) {
-        for (int w = 0; w < window; ++w) {
+    for (int h = 0; h < window; ++h)
+    {
+        for (int w = 0; w < window; ++w)
+        {
             ImageMergeInfo mergeInfo;
             // 计算视频播放的位置
             mergeInfo.x = w * (WINDOW_WIDTH / window);
@@ -85,7 +88,8 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
     drawPara.imgH = WINDOW_HEIGH;
     lynBoxesInfo boxesInfo;
     boxesInfo.boxesNum = mergeInfos.size();
-    for (uint32_t i = 0; i < boxesInfo.boxesNum; ++i) {
+    for (uint32_t i = 0; i < boxesInfo.boxesNum; ++i)
+    {
         boxesInfo.boxes[i].xmin = mergeInfos[i].x;
         boxesInfo.boxes[i].xmax = mergeInfos[i].x + mergeInfos[i].width;
         boxesInfo.boxes[i].ymin = mergeInfos[i].y;
@@ -93,14 +97,15 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
         sprintf(boxesInfo.boxes[i].label, " ");
     }
     void *drawDev;
-    CHECK_ERR(lynMalloc((void **) &drawDev, sizeof(lynBoxesInfo)));
+    CHECK_ERR(lynMalloc((void **)&drawDev, sizeof(lynBoxesInfo)));
     lynMemcpy(drawDev, &boxesInfo, sizeof(lynBoxesInfo), ClientToServer);
-    drawPara.boxesInfo = (lynBoxesInfo *) drawDev;
+    drawPara.boxesInfo = (lynBoxesInfo *)drawDev;
     FramePool recvPool;
     int poolSize = 1;
     recvPool.init(WINDOW_HEIGH * WINDOW_WIDTH * 3 / 2, poolSize);
     std::vector<lynCodecBuf_t *> tmpVec;
-    for (int i = 0; i < poolSize; ++i) {
+    for (int i = 0; i < poolSize; ++i)
+    {
         auto tmp = recvPool.Pop();
         // 将背景设为黑色
         CHECK_ERR(lynMemset(tmp->data, 0, WINDOW_WIDTH * WINDOW_HEIGH));
@@ -113,7 +118,8 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
         CHECK_ERR(lynSynchronizeStream(stream));
         tmpVec.emplace_back(tmp); // 将所有从 recvPool 中的数据保存起来，等待全部处理完再归还
     }
-    for (auto &tmp : tmpVec) {
+    for (auto &tmp : tmpVec)
+    {
         recvPool.Push(tmp);
     }
     CHECK_ERR(lynPluginUnregister(plugin));
@@ -122,12 +128,14 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
     bool eos = false;
     // 在线流的超时时间设置为 1ms，避免某一路断连，影响其他路
     int getFrameTimeout = (g_inputType == File) ? 60000 : 1;
-    while (!eos) {
+    while (!eos)
+    {
         CALLBACKDATA_T *callbackData = new CALLBACKDATA_T;
         callbackData->channels = &channels;
         callbackData->recvPool = &recvPool;
         // 4. 遍历每个 channel 获取处理好的视频帧
-        for (size_t i = 0; i < channels.size(); i++) {
+        for (size_t i = 0; i < channels.size(); i++)
+        {
             lynFrame_t *frame = nullptr;
             bool ret = channels[i]->getFrame(&frame, getFrameTimeout);
             channels[i]->getVideoInfo(mergeInfos[i].videoInfo);
@@ -142,10 +150,13 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
         ipeMerge.MergeImage(stream, callbackData->result->data, mergeInfos);
         lynStreamAddCallback(
             stream,
-            [](void *userData) -> lynError_t {
-                CALLBACKDATA_T *data = (CALLBACKDATA_T *) userData;
-                for (size_t i = 0; i < data->channels->size(); ++i) {
-                    if (data->frames[i] != nullptr) {
+            [](void *userData) -> lynError_t
+            {
+                CALLBACKDATA_T *data = (CALLBACKDATA_T *)userData;
+                for (size_t i = 0; i < data->channels->size(); ++i)
+                {
+                    if (data->frames[i] != nullptr)
+                    {
                         // 将视频帧归还给对应的 Channel
                         data->channels->at(i)->putFrame(data->frames[i]);
                     }
@@ -157,8 +168,9 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
                 return 0;
             },
             callbackData);
-        if (g_inputType == Stream) { // 由于上面超时时间只设置为 1ms，取太快的话取不到相应的帧
-            // std::this_thread::sleep_for(std::chrono::milliseconds(60));
+        if (g_inputType == Stream)
+        { // 由于上面超时时间只设置为 1ms，取太快的话取不到相应的帧
+          // std::this_thread::sleep_for(std::chrono::milliseconds(60));
         }
     }
     // 等待所有的任务处理完
@@ -167,43 +179,49 @@ void MergeAndDisplay(lynContext_t* context, std::string windowName, std::vector<
     OpencvWindowManager::GetInstance()->Close(windowName);
 }
 
-bool parseConfigJson(std::vector<lynContext_t*> &contextVec,
+bool parseConfigJson(std::vector<lynContext_t *> &contextVec,
                      std::vector<ChannelInfo> &channelInfoVec)
 {
     std::ifstream f(argJsonPath);
     json j = json::parse(f);
-    try {
+    try
+    {
         int showType = j["showType"].get<int>();
         argPrintStats = j["printStats"].get<int>();
         argShowType = ShowType(showType);
-        if (argShowType == DirectShow || argShowType == SaveFile) {
-            argOsdPluginPath = j["argOsdPluginPath"].get<std::string>();
+        if (argShowType == DirectShow || argShowType == SaveFile)
+        {
+            argOsdPluginPath = j["osdPluginPath"].get<std::string>();
         }
         auto configJson = j["config"];
-        for (auto &config : configJson) {
+        for (auto &config : configJson)
+        {
             int devicesID = config["devicesID"].get<int>();
-            if(ArgsParse::checkChip(devicesID) == false) {
+            if (ArgsParse::checkChip(devicesID) == false)
+            {
                 return false;
             }
             uint16_t channelSize = 0;
-            lynContext_t* context = new lynContext_t;
+            lynContext_t *context = new lynContext_t;
             CHECK_ERR(lynCreateContext(context, devicesID));
             CHECK_ERR(lynRegisterErrorHandler(StreamErrorHandler, nullptr));
             auto channelJson = config["channels"];
-            for (auto &channel : channelJson) {
+            for (auto &channel : channelJson)
+            {
                 int channelNumber = channel["channel"].get<int>();
-                for(int number = channelSize; number < channelNumber + channelSize; ++number) {
+                for (int number = channelSize; number < channelNumber + channelSize; ++number)
+                {
                     ChannelInfo channelInfo;
                     channelInfo.context = context;
                     channelInfo.deviceID = devicesID;
                     channelInfo.channelName = "device" + std::to_string(devicesID) +
-                                                        "_channel" + std::to_string(number);
+                                              "_channel" + std::to_string(number);
                     channelInfo.inputPath = channel["input"].get<std::string>();
                     std::string s = channel["output"].get<std::string>();
                     channelInfo.outputPath = s + "//" + channelInfo.channelName;
                     channelInfo.modelPath = channel["modelPath"].get<std::string>();
-                    channelInfo.labelFile =  channel["labelFilePath"].get<std::string>();
-                    channelInfo.argPostPluginPath =  channel["argPostPluginPath"].get<std::string>();
+                    channelInfo.labelFile = channel["labelFilePath"].get<std::string>();
+                    channelInfo.argPostPluginPath = channel["postPluginPath"].get<std::string>();
                     channelInfo.inputType = (access(channelInfo.inputPath.c_str(), F_OK) == 0) ? File : Stream;
                     g_inputType = channelInfo.inputType;
                     channelInfoVec.emplace_back(std::move(channelInfo));
@@ -213,7 +231,9 @@ bool parseConfigJson(std::vector<lynContext_t*> &contextVec,
             contextVec.emplace_back(context);
             g_chipChannlMap.emplace(devicesID, channelSize);
         }
-    } catch (...) {
+    }
+    catch (...)
+    {
         loge("parse json fail!!!\n");
         return false;
     }
@@ -223,31 +243,36 @@ bool parseConfigJson(std::vector<lynContext_t*> &contextVec,
 int main(int argc, char *argv[])
 {
     // 1. 命令行解析
-    if (yolov3ArgsParser(argc, argv) == false) {
+    if (yolov3ArgsParser(argc, argv) == false)
+    {
         return -1;
     }
 
     // 2. 创建 context 与生成 channelInfo
-    std::vector<lynContext_t*> contextVec;
+    std::vector<lynContext_t *> contextVec;
     std::vector<ChannelInfo> channelInfoVec;
-    if (argUsingJson == false) { // 直接根据命令行设置的参数进行配置
+    if (argUsingJson == false)
+    { // 直接根据命令行设置的参数进行配置
         std::string strVideoPath = argInputVideo;
         std::string strVideoOutTmp = strVideoPath.substr(0, strVideoPath.rfind('.'));
         auto inputType = (access(strVideoPath.c_str(), F_OK) == 0) ? File : Stream;
-        if (inputType == Stream) { // 替换输出路径
+        if (inputType == Stream)
+        { // 替换输出路径
             ReplacePath(strVideoOutTmp, '/', '_');
             ReplacePath(strVideoOutTmp, ':', '_');
         }
-        for (uint32_t i = 0; i < argChipsVec.size(); ++i) {
+        for (uint32_t i = 0; i < argChipsVec.size(); ++i)
+        {
             lynContext_t *context = new lynContext_t;
             CHECK_ERR(lynCreateContext(context, argChipsVec[i]));
             CHECK_ERR(lynRegisterErrorHandler(StreamErrorHandler, nullptr));
-            for (uint32_t j = 0; j < argChannel; ++j) {
+            for (uint32_t j = 0; j < argChannel; ++j)
+            {
                 ChannelInfo channelInfo;
                 channelInfo.context = context;
                 channelInfo.deviceID = argChipsVec[i];
                 channelInfo.channelName = "device" + std::to_string(argChipsVec[i]) +
-                                                    "_channel" + std::to_string(j);
+                                          "_channel" + std::to_string(j);
                 channelInfo.inputPath = strVideoPath;
                 channelInfo.outputPath = strVideoOutTmp + "_Plugin_" + channelInfo.channelName;
                 channelInfo.modelPath = argModelPath;
@@ -260,26 +285,31 @@ int main(int argc, char *argv[])
             contextVec.emplace_back(context);
             g_chipChannlMap.emplace(argChipsVec[i], argChannel);
         }
-    } else { // 解析 JSON 文件进行配置
-        if (parseConfigJson(contextVec, channelInfoVec) == false) {
+    }
+    else
+    { // 解析 JSON 文件进行配置
+        if (parseConfigJson(contextVec, channelInfoVec) == false)
+        {
             quick_exit(-1);
         }
     }
 
     // 如果选择直接显示
     std::string windowName("model-plugin");
-    if (argShowType == ShowType::DirectShow) {
-        if (contextVec.size() > 1) { // 每个芯片只创建一个 context，所以使用此队列进行判断
+    if (argShowType == ShowType::DirectShow)
+    {
+        if (contextVec.size() > 1)
+        { // 每个芯片只创建一个 context，所以使用此队列进行判断
             std::cout << "DirectShow only support single chip!" << std::endl;
             quick_exit(0);
         }
         OpencvWindowManager::GetInstance()->SetWindowName(windowName);
     }
 
-
     // 3. 为每一个通道创建线程
     std::vector<Channel *> vecChannel;
-    for (auto channelInfo : channelInfoVec) {
+    for (auto channelInfo : channelInfoVec)
+    {
         Channel *channel = new Channel();
         channelInfo.maxFps = CAPACITY_LIMIT / g_chipChannlMap[channelInfo.deviceID];
         channel->Init(channelInfo);
@@ -287,22 +317,26 @@ int main(int argc, char *argv[])
     }
 
     // 4. 等待线程结束
-    if (argShowType == ShowType::DirectShow) {
+    if (argShowType == ShowType::DirectShow)
+    {
         std::thread mergeThread(MergeAndDisplay, contextVec[0], windowName,
                                 std::ref(vecChannel));
         OpencvWindowManager::GetInstance()->Process();
         mergeThread.join();
     }
 
-    for (auto channel : vecChannel) {
+    for (auto channel : vecChannel)
+    {
         channel->Close();
         delete channel;
         channel = nullptr;
     }
 
     // 5. 释放资源
-    for (auto &devCtx : contextVec) {
-        if (devCtx) {
+    for (auto &devCtx : contextVec)
+    {
+        if (devCtx)
+        {
             CHECK_ERR(lynSetCurrentContext(*devCtx));
             CHECK_ERR(lynDestroyContext(*devCtx));
             delete devCtx;

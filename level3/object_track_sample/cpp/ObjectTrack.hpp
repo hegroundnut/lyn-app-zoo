@@ -67,7 +67,7 @@ const T &clamp(const T &value, const T &minValue, const T &maxValue) {
  * @param cb 回调函数
  */
 void addAsyncCallback(lynStream_t stream, std::function<void()> cb) {
-  CHECK_ERR(lynStreamAddAsyncCallback(
+  CHECK_ERR(lynStreamAddCallback(
       stream,
       [](void *_ud) -> lynError_t {
         try {
@@ -154,6 +154,7 @@ class ObjectTrack {
 
  public:
   std::thread m_thread;
+  int64_t m_trackerID;
   lynContext_t *context;
   ShowType showType = SaveFile;
   InputType inputType = File;
@@ -210,6 +211,7 @@ void ObjectTrack::stop() {
  *
  */
 void ObjectTrack::start() {
+  m_trackerID = reinterpret_cast<int64_t>(this);
   CHECK_ERR(lynSetCurrentContext(*context));
   std::remove(strVideoOutputPath.c_str());
   int getFrameTimeout = (g_inputType == File) ? 1000 : 3000;
@@ -222,6 +224,7 @@ void ObjectTrack::start() {
   CHECK_ERR(lynPluginRegister(&osdPlugin, argOsdPluginPath.c_str()));
   CHECK_ERR(lynPluginRegister(&yoloPlugin, yoloPluginPath.c_str()));
   CHECK_ERR(lynPluginRegister(&deepsortPlugin, deepsortPluginPath.c_str()));
+
   std::thread plateDetectThread(&ObjectTrack::carDetect, this);
   std::thread plateRecognizeThread(&ObjectTrack::featureExtract, this);
   std::thread osdThread(&ObjectTrack::osdProcess, this);
@@ -382,6 +385,8 @@ void ObjectTrack::featureExtract() {
   frameRate.SetTitle("recognize model");
   bool bEos = false;
 
+  lynPluginRunAsync(deepsortStream, deepsortPlugin, "lynCreateTracker", &m_trackerID, sizeof(int64_t));
+
   while (!bEos) {
     DetectionFrame detectionFrame;
     if (!detectFrameQueue.take(detectionFrame, 60)) continue;
@@ -419,6 +424,7 @@ void ObjectTrack::featureExtract() {
     args->BoxInfo = detectionFrame.deviceBoxInfo;
     args->apuBuffer = apuBuffer;
     args->imageData = detectionFrame.frame->data;
+    args->trackerID = m_trackerID;
     lynMalloc((void **)&args->targetBoxInfo, sizeof(lynBoxesInfo));
  
     lynPluginRunAsync(deepsortStream, deepsortPlugin, "lynDeepsort", args,
@@ -450,6 +456,9 @@ void ObjectTrack::featureExtract() {
       lynFree(detectionFrame.deviceBoxInfo);
     });
   }
+
+  lynPluginRunAsync(deepsortStream, deepsortPlugin, "lynDestroyTracker", &m_trackerID, sizeof(int64_t));
+
   CHECK_ERR(lynSynchronizeStream(ipeStream));
   CHECK_ERR(lynSynchronizeStream(apuStream));
   CHECK_ERR(lynSynchronizeStream(deepsortStream));

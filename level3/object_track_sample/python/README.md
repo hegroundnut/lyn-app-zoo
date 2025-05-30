@@ -54,7 +54,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -i cars_10s.mp4 -m1 yolov5s/Net_0/ -m2 model_deepsort_12864_1150_b20/Net_0/ -p1 libYolov5X7PostPlugin.so -p2 libDeepsortPlugin.so -o libOsdPlugin.so -l label.v5x7.json -d 0 -c 2 -s 1
+python3 main.py -i ../../../data/object_track_sample/cars_10s.mp4 -m1 ../../../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -m2 ../../../model/model_deepsort_12864_1150_b20/Net_0 -p1 ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so -p2 ../../../common/plugin/postprocess/cross_compiled_lib/libDeepsortPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5.json -d 0 -c 2 -s 1
 
 ```
 

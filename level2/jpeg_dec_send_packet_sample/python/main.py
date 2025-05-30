@@ -225,7 +225,7 @@ def running_show():
 def usage():
     print("usage: python3 jpeg_decode.py")
     print(
-        "\t -i    input file, eg: ../../data/jpeg_same_size/ILSVRC2012_val_00050000.JPEG"
+        "\t -i    input file, eg: ../../../data/jpeg_dec_send_packet_sample/test.jpeg"
     )
     print("\t -n    output frame num, default 1,10 eg: num_min,num_max")
     print("\t -d    device id, default 0")

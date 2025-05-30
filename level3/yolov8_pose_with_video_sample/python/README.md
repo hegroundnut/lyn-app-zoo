@@ -59,7 +59,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -m ../../../model/yolov8s-pose_b1_h480_w640_c3_iuint8_ofloat16_0000/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov8PosePostPlugin.so -o ../../../common/plugin/osd-opencv/lib/libOsdPlugin.so -d 0 -s 1 -i ../../../data/MOT16-09.mp4
+python3 main.py -m ../../../model/yolov8s-pose_b1_h480_w640_c3_iuint8_ofloat16_0000/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov8PosePostPlugin.so -o ../../../common/plugin/osd-opencv/lib/libOsdPlugin.so -d 0 -s 1 -i ../../../data/yolov8_pose_with_video_sample/MOT16-09.mp4
 ```
 
 ## 3. 测试结果

@@ -39,7 +39,7 @@ m_stop = False
 
 class decoder_attr:
     def __init__(self) -> None:
-        self.url = "/usr/local/lynxi/sdk/sdk-samples/data/MOT16-09.mp4"
+        self.url = "../../../data/stop_decode_demo/MOT16-09.mp4"
         self.output_path = ""
         self.outnum_min = 1
         self.outnum_max = 10
@@ -86,7 +86,6 @@ class video_decoder:
             # if(self.__send_num == 200): eos = True
             if m_stop == True:
                 eos = True
-            print("m_stop--->", m_stop)
             pkt.eos = eos
 
             # 发送给解码器解码
@@ -106,6 +105,7 @@ class video_decoder:
                     total_send = total_send + 1
             else:
                 self.__send_queue.put(-1)
+                if m_stop == True: break
         ret = sdk.lyn_synchronize_stream(send_stream)
         common.error_check(ret, "lyn_synchronize_stream")
         ret = sdk.lyn_destroy_stream(send_stream)
@@ -141,10 +141,10 @@ class video_decoder:
             ret = sdk.lyn_record_event(recv_stream, vdec_event)
             ret = sdk.lyn_stream_wait_event(ipe_stream, vdec_event)
 
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 ipe_stream, recv_frame_cb, [cb_data]
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
 
         ret = sdk.lyn_synchronize_stream(recv_stream)
         common.error_check(ret, "lyn_synchronize_stream")
@@ -186,11 +186,6 @@ class video_decoder:
         # 开启接收线程
         self.__recv_thread = threading.Thread(target=self.__recv_thread_func)
         self.__recv_thread.start()
-
-        name = input("Input your name: ")
-        print("Hello,", name)
-        global m_stop
-        m_stop = True
 
     def close(self):
         if self.__send_thread.is_alive():
@@ -319,6 +314,10 @@ def main(argv):
         decoder = video_decoder()
         decoder.run(attr)
         decoders.append(decoder)
+
+    name = input("Press 'Enter' key to exit: ")
+    global m_stop
+    m_stop = True
 
     for it in decoders:
         it.close()

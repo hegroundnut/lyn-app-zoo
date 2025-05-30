@@ -2,11 +2,13 @@
 
 ## 目录
 
-* [1. 程序编译](#1-程序编译)
-    * [1.1 整体编译](#11-整体编译)
-    * [1.2 单示例编译](#12-单示例编译)
-* [2. 运行](#2-运行)
-* [3. 测试结果](#3-测试结果)
+- [C++示例](#c示例)
+  - [目录](#目录)
+  - [1. 程序编译](#1-程序编译)
+    - [1.1 整体编译](#11-整体编译)
+    - [1.2 单示例编译](#12-单示例编译)
+  - [2. 运行](#2-运行)
+  - [3. 测试结果](#3-测试结果)
 
 ## 1. 程序编译
 ### 1.1 整体编译
@@ -29,51 +31,49 @@ mkdir build && cd build && cmake .. && make
 2 在bin目录下运行人脸信息库录入程序
 ```bash
 cd bin/
-./face_lib_maker ../data/face_images ../data/face_config.json ../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 0
+./face_lib_maker -i ../data/face_recognition_with_image_sample/face_images -c ../data/face_recognition_with_image_sample/face_config.json -m ../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 -d 0
 
 参数说明:
-Usage: face_lib_maker [params] face_image_path config_file model_path device_id
+./face_lib_maker [OPTIONS]
 
-        -?, -h, --help (value:true)
-                print help information.
 
-        face_image_path (value:../data/face_images)
-                input face image path
-        config_file (value:../data/face_config.json)
-                input face config file
-        model_path (value:../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0)
-                face feature model path
-        device_id (value:0)
-                lynxi device id
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -i,     --face_image_path TEXT [../data/face_recognition_with_image_sample/face_images]  
+                              input face image path 
+  -c,     --config_file TEXT [../data/face_recognition_with_image_sample/face_config.json]  
+                              input face config file 
+  -m,     --model_path TEXT [../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0]  
+                              face feature model path 
+  -d,     --device_id INT [0]  
+                              lynxi device id 
 ```
 
 3 在bin目录下运行人脸识别测试程序（使用scrfd模型）
 ```bash
 cd bin/
-./face_recognition_with_image_sample ../data/test.jpeg ../output.jpeg
+./face_recognition_with_image_sample -i ../data/face_recognition_with_image_sample/test.jpeg -o ../output.jpeg
 
 参数说明:
-Usage: face_recognition_with_image_sample [params] input_image output_image device_id
+./face_recognition_with_image_sample [OPTIONS]
 
-        -?, -h, --help (value:true)
-                print help information.
-        --face_detect_model, --m1 (value:../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0)
-                face detect model path
-        --face_detect_post_plugin, -p (value:../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so)
-                face detect post process plugin path
-        --face_feature_model, --m2 (value:../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0)
-                face detect model path
-        --face_lib_config (value:../data/face_config.json)
-                input face lib config file
-        --osd_plugin (value:../common/plugin/osd/lib/libOsdPlugin.so)
-                osd plugin path
 
-        input_image (value:../data/test.jpeg)
-                input jpeg file path
-        output_image (value:../output.jpeg)
-                output jpeg file path
-        device_id (value:0)
-                lynxi device id
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -i TEXT [../data/face_recognition_with_image_sample/test.jpeg]  
+                              input jpeg file path 
+  -o TEXT [../output.jpeg]    output jpeg file path 
+  -d INT [0]                  lynxi device id 
+          --face_lib_config TEXT [../data/face_recognition_with_image_sample/face_config.json]  
+                              input face lib config file 
+          --m1, --face_detect_model TEXT [../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0]  
+                              face detect model path 
+  -p,     --face_detect_post_plugin TEXT [../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so]  
+                              face detect post process plugin path 
+          --m2, --face_feature_model TEXT [../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0]  
+                              face detect model path 
+          --osd_plugin TEXT [../common/plugin/osd/lib/libOsdPlugin.so]  
+                              osd plugin path 
 ```
 
 该示例加载了scrfd人脸检测模型后处理插件(post_plugin,[详细介绍](../../../common/plugin/postprocess/face/scrfd_plugin.cpp))和osd插件(osd_plugin,[详细介绍](../../../common/plugin/osd))。
@@ -81,7 +81,7 @@ Usage: face_recognition_with_image_sample [params] input_image output_image devi
 4 在bin目录下运行人脸识别测试程序（使用retinaface模型）
 ```bash
 cd bin/
-./face_recognition_with_image_sample ../data/test.jpeg ../output.jpeg --face_detect_model=../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0/ --face_detect_post_plugin=../common/plugin/postprocess/cross_compiled_lib/libRetinafacePostPlugin.so
+./face_recognition_with_image_sample -i ../data/face_recognition_with_image_sample/test.jpeg -o ../output.jpeg --face_detect_model ../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0/ --face_detect_post_plugin ../common/plugin/postprocess/cross_compiled_lib/libRetinafacePostPlugin.so
 
 ```
 
@@ -102,7 +102,7 @@ image decode
 detect faces
 get face features
 match faces
-25 is matched
+12 is matched
 save new image
 process over
 ```

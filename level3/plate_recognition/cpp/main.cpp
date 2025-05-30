@@ -58,7 +58,7 @@ void MergeAndDisplay(lynContext_t *context, std::string windowName,
         }
     }
     lynPlugin_t plugin;
-    CHECK_ERR(lynPluginRegister(&plugin, ArgsParse::argPostPluginPath.c_str()));
+    CHECK_ERR(lynPluginRegister(&plugin, ArgsParse::argOsdPluginPath.c_str()));
     lynDrawBoxAndTextPara drawPara;
     drawPara.imgFmt = LYN_PIX_FMT_NV12;
     drawPara.imgW = WINDOW_WIDTH;

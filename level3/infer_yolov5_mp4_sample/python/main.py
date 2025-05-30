@@ -40,11 +40,11 @@ class decoder_attr:
 
 def usage():
     print("usage: python3 main.py")
-    print("\t -i    video path, eg: ../../../data/MOT16-09.mp4")
+    print("\t -i    video path, eg: ../../../data/infer_yolov5_mp4_sample/MOT16-09.mp4")
     print("\t -p    post plugin path, eg: ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so")
     print("\t -o    osd plugin path, eg: ../../../common/plugin/osd/lib/libOsdPlugin.so")
     print("\t -l    label file path, eg: ../../../common/plugin/postprocess/yolox/label/label.v5x7.json")
-    print("\t -m    model path, eg: ../../../model/yolov5s/Net_0/")
+    print("\t -m    model path, eg: ../../../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0/")
     print("\t -d    device id, default 0")
     print("\t -h    show help")
     print("\t -?    show help")
@@ -242,8 +242,8 @@ def main():
 
         ret = sdk.lyn_vdec_send_packet_async(vdec_send_stream, vdecoder, packet)
         common.error_check(ret, "lyn_vdec_send_packet_async")
-        ret = sdk.lyn_stream_add_async_callback(vdec_send_stream, on_demux_callback, packet)
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        ret = sdk.lyn_stream_add_callback(vdec_send_stream, on_demux_callback, packet)
+        common.error_check(ret, "lyn_stream_add_callback")
 
         recv_frame = sdk.lyn_frame_t()
         recv_frame.data = vdec_out_pool.pop()
@@ -286,8 +286,8 @@ def main():
         apu_output = apu_output_mem_pool.pop()
         ret = sdk.lyn_execute_model_async(apu_stream, model, ipe_out_data, apu_output, batch_size)
         common.error_check(ret, "lyn_execute_model_async")
-        ret = sdk.lyn_stream_add_async_callback(apu_stream, free_to_pool_callback, [ipe_output_mem_pool, ipe_out_data])
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        ret = sdk.lyn_stream_add_callback(apu_stream, free_to_pool_callback, [ipe_output_mem_pool, ipe_out_data])
+        common.error_check(ret, "lyn_stream_add_callback")
 
         # 在 APU 推理完之后，调用 Plugin 进行后处理
         ret = sdk.lyn_record_event(apu_stream, apu_event)
@@ -353,8 +353,8 @@ def main():
             )
         )
 
-        ret = sdk.lyn_stream_add_async_callback(post_stream, free_to_pool_callback, [apu_output_mem_pool, apu_output])
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        ret = sdk.lyn_stream_add_callback(post_stream, free_to_pool_callback, [apu_output_mem_pool, apu_output])
+        common.error_check(ret, "lyn_stream_add_callback")
 
         # 在 plugin 处理完之后，进行编码操作
         ret = sdk.lyn_record_event(post_stream, venc_event)
@@ -372,13 +372,13 @@ def main():
             encode_data.file_path = file_path
             ret = sdk.lyn_venc_get_paramsset_async(venc_recv_stream, venc_handle, enc_packet)
             common.error_check(ret, "lyn_venc_get_paramsset_async")
-            ret = sdk.lyn_stream_add_async_callback(venc_recv_stream, save_file_callback, encode_data)
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            ret = sdk.lyn_stream_add_callback(venc_recv_stream, save_file_callback, encode_data)
+            common.error_check(ret, "lyn_stream_add_callback")
 
         ret = sdk.lyn_venc_sendframe_async(venc_send_stream, venc_handle, recv_frame)
         common.error_check(ret, "lyn_venc_sendframe_async")
-        ret = sdk.lyn_stream_add_async_callback(venc_send_stream, free_to_pool_callback, [vdec_out_pool, recv_frame.data])
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        ret = sdk.lyn_stream_add_callback(venc_send_stream, free_to_pool_callback, [vdec_out_pool, recv_frame.data])
+        common.error_check(ret, "lyn_stream_add_callback")
         enc_packet = sdk.lyn_packet_t()
         enc_packet.size = vdec_out_size
         enc_packet.eos = loop_eos
@@ -389,8 +389,8 @@ def main():
         encode_data.file_path = file_path
         ret = sdk.lyn_venc_recvpacket_async(venc_recv_stream, venc_handle, enc_packet)
         common.error_check(ret, "lyn_venc_recvpacket_async")
-        ret = sdk.lyn_stream_add_async_callback(venc_recv_stream, save_file_callback, encode_data)
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        ret = sdk.lyn_stream_add_callback(venc_recv_stream, save_file_callback, encode_data)
+        common.error_check(ret, "lyn_stream_add_callback")
         index = index + 1
     end = time.time()
     fps = index / (end - start)

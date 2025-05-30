@@ -84,13 +84,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "-i",
         "--input_video",
-        default="../../../data/humans_5x.mp4",
+        default="../../../data/face_recognition_with_video_sample/humans_5x.mp4",
         help="input MP4 video file path",
     )
     parser.add_argument(
         "-l",
         "--face_lib",
-        default="../../../data/face_config.json",
+        default="../../../data/face_recognition_with_video_sample/face_config_py.json",
         help="input face lib config file path",
     )
     parser.add_argument(
@@ -137,12 +137,9 @@ if __name__ == "__main__":
         default=0,
         help="0: print frame rate only, 1: print more info",
     )
-    parser.add_argument(
-        "--config_file",
-        help="json config path(eg: ../../../data/scrfd_face_recognition_config.json). If set this param, other params will be ignored",
-    )
 
     args = parser.parse_args()
+    args.config_file = None
 
     if args.config_file:
         argUsingJson = True

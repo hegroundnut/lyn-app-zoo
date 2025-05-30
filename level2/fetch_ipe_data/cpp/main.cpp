@@ -26,6 +26,7 @@
 #include "logging.h"
 #include "opencv2/opencv.hpp"
 #include "util.hpp"
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
 using namespace std;
 
@@ -34,45 +35,31 @@ string g_inputPath;
 size_t g_isSaveBmp = 1;
 string g_outputPath = "../data/";
 
-int ParseCmdArgs(int argc, char **argv) {
-  // get params
-  const char *keys =
-      "{@inputPath | | input file path}"
-      "{@outputPath | ../data/ | output path.}"
-      "{device_id d | 0 | lynxi device id}"
-      "{saveType s | 1 | 0 not save; 1 save.}"
-      "{help h ? |  | print help information.}";
+bool ParseCmdArgs(int argc, char **argv)
+{
+  CLI::App app;
+  // 添加选项
+  app.add_option("-i", g_inputPath, "input file path")->required();
+  app.add_option("-o", g_outputPath, "output file path")->default_val("../data/");
+  app.add_option("-d", g_deviceID, "lynxi device id")->default_val(0);
+  app.add_option("-s", g_isSaveBmp, "0 not save; 1 save.")->default_val(1);
+  CLI11_PARSE(app, argc, argv);
 
-  cv::CommandLineParser parser(argc, argv, keys);
-
-  if (parser.has("help")) {
-    parser.printMessage();
-    exit(0);
-  }
-
-  g_inputPath = parser.get<std::string>(0);
-  g_outputPath = parser.get<std::string>(1);
-  g_deviceID = parser.get<int>("device_id");
-  g_isSaveBmp = parser.get<int>("saveType");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return -1;
-  }
-
-  if (g_inputPath.empty()) {
+  if (g_inputPath.empty())
+  {
     cout << "error. input file path must set!" << endl;
-    return -1;
+    return false;
   }
 
-  return 0;
+  return true;
 }
 
 /**
  *@brief 同步callback函数，保存经过图像处理后的图像文件
  *param [in] result 输出图像描述
  */
-int DumpResult(void *result) {
+int DumpResult(void *result)
+{
   const string basename = "result";
   string suffix;
   string outputPath = g_outputPath + basename;
@@ -93,14 +80,16 @@ int DumpResult(void *result) {
   outputPath += suffix + ".bgr";
 
   ofstream os(outputPath);
-  if (!os) {
+  if (!os)
+  {
     cout << "open err " << outputPath << endl;
     return -1;
   }
   os.write(buf, bufSize);
   os.close();
 
-  if (g_isSaveBmp) {
+  if (g_isSaveBmp)
+  {
     CHECK_ERR(
         SaveBmp(g_outputPath + "result" + suffix + ".bmp", buf, width, height));
   }
@@ -116,12 +105,14 @@ int DumpResult(void *result) {
  *param [in] path 输入图像地址
  *@return 成功返回0, 否则返回-1
  */
-int ReadFile(void *data, size_t size, const string &path) {
+int ReadFile(void *data, size_t size, const string &path)
+{
   unique_ptr<char[]> tmpData(new char[size]);
 
   ifstream is(path);
 
-  if (!is) {
+  if (!is)
+  {
     cout << "open file err " << path << endl;
     return -1;
   }
@@ -133,8 +124,12 @@ int ReadFile(void *data, size_t size, const string &path) {
   return 0;
 }
 
-int main(int argc, char *argv[]) {
-  CHECK_ERR(ParseCmdArgs(argc, argv));
+int main(int argc, char *argv[])
+{
+  if (!ParseCmdArgs(argc, argv))
+  {
+    return -1;
+  }
 
   logi("ipe sample begin");
 
@@ -187,7 +182,7 @@ int main(int argc, char *argv[]) {
 
   // 6 配置相关图像处理模块的参数
 
-  CHECK_ERR(lynIpeSetResizeConfig(config, 1280, 720));  //缩小三倍
+  CHECK_ERR(lynIpeSetResizeConfig(config, 1280, 720)); // 缩小三倍
   CHECK_ERR(lynIpeSetC2CConfig(config, LYN_PIX_FMT_RGB24, 0));
 
   passageID = 0;
@@ -217,7 +212,8 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynMemcpy(buf, lastData, lastsize, ServerToClient));
 
   ofstream os("./last.rgb");
-  if (!os) {
+  if (!os)
+  {
     cout << "open err " << endl;
     return -1;
   }

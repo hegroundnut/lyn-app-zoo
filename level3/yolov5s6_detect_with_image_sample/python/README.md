@@ -44,8 +44,6 @@ optional arguments:
 
 ## 3. 测试结果
 ```bash
-python3 main.py ../../../data/test1.jpeg ./out.jpeg 0 --post_plugin ../../../comm
-on/plugin/postprocess/lib/libYolov5n6X7PostPlugin.so --model ../../../model/yolov5s6_b1_h1280_w1280_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -l ../../../common/plugin/postproces
-s/yolox/label/label.v5x7.json --osd_plugin ../../../common/plugin/osd/lib/libOsdPlugin.so
+python3 main.py ../../../data/yolov5s6_detect_with_image_sample/test.jpeg ./out.jpeg 0 --post_plugin ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5n6X7PostPlugin.so --model ../../../model/yolov5s6_b1_h1280_w1280_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json --osd_plugin ../../../common/plugin/osd/lib/libOsdPlugin.so
 
 正确运行后将识别结果叠加在图片上，并保存到output

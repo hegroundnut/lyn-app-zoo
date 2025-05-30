@@ -80,7 +80,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "-i",
         "--input_video",
-        default="../../../data/humans_5x.mp4",
+        default="../../../data/retinaface_face_detection_with_video_sample/humans_5x.mp4",
         help="input MP4 video file path",
     )
     parser.add_argument(
@@ -123,7 +123,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--config_file",
-        help="json config path(eg: ../../../data/retinaface_face_config.json). If set this param, other params will be ignored",
+        help="json config path(eg: ../../../data/retinaface_face_detection_with_video_sample/retinaface_face_config.json). If set this param, other params will be ignored",
     )
 
     args = parser.parse_args()

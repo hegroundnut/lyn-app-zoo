@@ -140,10 +140,10 @@ class Encoder:
                 self.venc_recv_stream, self.venc_handle, enc_packet
             )
             common.error_check(ret, "lyn_venc_get_paramsset_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 self.venc_recv_stream, save_file_cb, encode_data
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
 
         ret = sdk.lyn_venc_sendframe_async(
             self.venc_send_stream, self.venc_handle, frame
@@ -158,26 +158,27 @@ class Encoder:
         encode_data.recv_pool = self.venc_recv_pool
         encode_data.file_path = self.output_path
         encode_data.output_path = self.output_path
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_send_stream,
             free_to_pool_callback,
             [self.frame_pool, frame.data],
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
         ret = sdk.lyn_venc_recvpacket_async(
             self.venc_recv_stream, self.venc_handle, enc_packet
         )
         common.error_check(ret, "lyn_venc_recvpacket_async")
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_recv_stream, save_file_cb, encode_data
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
 
     def __del__(self):
         sdk.lyn_synchronize_stream(self.venc_recv_stream)
         sdk.lyn_synchronize_stream(self.venc_send_stream)
         sdk.lyn_destroy_stream(self.venc_recv_stream)
         sdk.lyn_destroy_stream(self.venc_send_stream)
+        sdk.lyn_venc_close(self.venc_handle)
 
 
 class OpencvWindow:
@@ -222,6 +223,8 @@ class CarPlateRecognition:
         self.input_file = ""
         self.output_path = ""
         self.plugin_path = ""
+        self.__demux_hdl = ""
+        self.__vdec_hdl = ""
         self.plate_detect_model_path = ""
         self.plate_recognize_model_path = ""
 
@@ -365,7 +368,7 @@ class CarPlateRecognition:
             if reconnect:
                 cb_data = recv_cb_data()
                 cb_data.reconnect = reconnect
-                ret = sdk.lyn_stream_add_async_callback(
+                ret = sdk.lyn_stream_add_callback(
                     recv_stream, put_to_queue, [self.__recv_queue, cb_data]
                 )
                 self.__send_queue.clear()
@@ -381,10 +384,10 @@ class CarPlateRecognition:
                 recv_stream, self.__vdec_hdl, cb_data.frame
             )
             common.error_check(ret, "lyn_vdec_recv_frame_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 recv_stream, put_to_queue, [self.__recv_queue, cb_data]
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
             if cancel_flag.value:
                 return
 
@@ -500,7 +503,7 @@ class CarPlateRecognition:
             if cb_data.reconnect:
                 df = detect_frame()
                 df.reconnect = cb_data.reconnect
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, put_to_queue, [self.__detect_result_queue, df]
                 )
                 self.__recv_queue.clear()
@@ -547,13 +550,13 @@ class CarPlateRecognition:
             common.error_check(ret, "lyn_plugin_run_async")
             sdk.lyn_record_event(plugin_stream, plugin_event)
             sdk.lyn_stream_wait_event(post_stream, plugin_event)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, self.detect_callback, [cb_data.frame, boxes_info]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [ipe_buffer_pool, ipe_buffer]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [apu_buffer_pool, apu_buffer]
             )
             common.print_frame_rate(f"{self.device_id}_{self.channel_id}")
@@ -647,7 +650,7 @@ class CarPlateRecognition:
             cb_data: detect_frame = self.__detect_result_queue.take()
             eos = cb_data.frame.eos
             if cb_data.reconnect:
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, put_to_queue, [self.__recognize_result_queue, cb_data]
                 )
                 self.__detect_result_queue.clear()
@@ -751,19 +754,19 @@ class CarPlateRecognition:
 
                 sdk.lyn_record_event(osd_stream, osd_event)
                 sdk.lyn_stream_wait_event(post_stream, osd_event)
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, return_buffers, [apu_buffer_pool, apu_buffers]
                 )
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, return_buffers, [ipe_buffer_pool, ipe_buffers]
                 )
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, free_device_memory, apu_buffer_addr
                 )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, free_device_memory, cb_data.device_box_info
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, put_to_queue, [self.__recognize_result_queue, cb_data]
             )
             if cancel_flag.value:
@@ -823,6 +826,8 @@ class CarPlateRecognition:
         if self.__vdec_hdl != "":
             ret = sdk.lyn_vdec_close(self.__vdec_hdl)
             common.error_check(ret, "lyn_vdec_close")
+        if self.__demux_hdl != "":
+            sdk.lyn_demux_close(self.__demux_hdl)
         sdk.lyn_plugin_unregister(self.plugin)
         sdk.lyn_plugin_unregister(self.osd_plugin)
         sdk.lyn_destroy_context(self.__ctx)

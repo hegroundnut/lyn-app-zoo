@@ -49,7 +49,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -m1 platedet_b1_h384_w640_c3_iuint8_ofloat16_quant_lyngor171/Net_0 -m2 carplat_cls/Net_0 -i carplate.mp4 -p libcarPlatePlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -d 0 -c 1 -s 1
+python3 main.py -m1 ../../../model/platedet_b1_h384_w640_c3_iuint8_ofloat16_quant_lyngor171/Net_0 -m2 ../../../model/carplat_cls/Net_0 -i ../../../data/plate_recognition/carplate.mp4 -p ../../../common/plugin/postprocess/cross_compiled_lib/libCarPlatePostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -d 0 -c 1 -s 1
 
 ```
 

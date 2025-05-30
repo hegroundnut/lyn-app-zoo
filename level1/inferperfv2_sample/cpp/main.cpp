@@ -38,52 +38,64 @@
 #include <queue>
 #include <string>
 #include <thread>
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
 #define SKIP_FRAME_NUM (1)
 #define SWAP_POOL_COUNT 2
 #define FRAME_COUNT 1000
 #define ERROR_RET(function)                      \
-  do {                                           \
-    if (0 != (err = (function))) {               \
+  do                                             \
+  {                                              \
+    if (0 != (err = (function)))                 \
+    {                                            \
       std::cout << "error " << err << std::endl; \
       goto ret;                                  \
     }                                            \
   } while (0)
 
-static char *g_argModuleFile = nullptr;
+static std::string g_argModuleFile;
 static bool g_streamError = false;
 static int64_t g_frameCount = FRAME_COUNT;
 static int g_deviceId = 0;
 static int g_count = 0;
 static std::string g_file_input;
 static std::string g_file_output;
-static int g_dynamicHW = 0;
-static std::vector<uint32_t> g_hwVec;
+static int g_dynamicHeight = 0;
+static int g_dynamicWidth = 0;
 static int g_batch = 0;
 // static uint32_t heightNow = 0;
 // static uint32_t widthNow = 0;
 
-typedef struct {
+typedef struct
+{
   BufferPool *InPool;
   void *InBuffer;
   BufferPool *OutPool;
   void *OutBuffer;
 } apu_cb_info;
 
-lynError_t apu_buffer_callback(void *userData) {
+lynError_t apu_buffer_callback(void *userData)
+{
   lynError_t ret = 0;
   apu_cb_info *buffer = (apu_cb_info *)userData;
 
-  if (!g_file_output.empty()) {
+  if (!g_file_output.empty())
+  {
     std::ofstream outputFile(g_file_output, std::ios::out | std::ios::binary);
-    if (false == outputFile.is_open()) {
+    if (false == outputFile.is_open())
+    {
       std::cout << "test open failed " << g_file_output.c_str();
-    } else {
+    }
+    else
+    {
       uint64_t apuOutSize = buffer->OutPool->ElementSize();
       void *hostout = malloc(apuOutSize);
-      if (nullptr == hostout) {
+      if (nullptr == hostout)
+      {
         std::cerr << "malloc failed " << apuOutSize;
-      } else {
+      }
+      else
+      {
         lynMemcpy(hostout, buffer->OutBuffer, apuOutSize, ServerToClient);
         outputFile.write((char *)hostout, apuOutSize);
         outputFile.close();
@@ -100,7 +112,8 @@ lynError_t apu_buffer_callback(void *userData) {
   return ret;
 }
 
-std::string getCurTimeStr() {
+std::string getCurTimeStr()
+{
   char buf[128] = {0};
 
   time_t tt = time(nullptr);
@@ -115,7 +128,8 @@ std::string getCurTimeStr() {
   return std::string(buf);
 }
 
-double calcTFLOPS(lynModelDesc_t *modelDesc, double fps) {
+double calcTFLOPS(lynModelDesc_t *modelDesc, double fps)
+{
   uint64_t bignum = 30 * 2 * modelDesc->inputTensorAttrArray[0].dims[1] *
                     modelDesc->inputTensorAttrArray[0].dims[2] *
                     modelDesc->outputTensorAttrArray[0].dims[2];
@@ -124,7 +138,8 @@ double calcTFLOPS(lynModelDesc_t *modelDesc, double fps) {
   return tflops;
 }
 
-int apuinfer() {
+int apuinfer()
+{
   lynError_t err = 0;
   lynContext_t context = nullptr;
   lynStream_t streamSend = nullptr;
@@ -156,29 +171,32 @@ int apuinfer() {
   ERROR_RET(lynCreateStream(&streamRecv));
   ERROR_RET(lynCreateEvent(&eventStart));
   ERROR_RET(lynCreateEvent(&eventStop));
-  ERROR_RET(lynLoadModel(g_argModuleFile, &model));
+  ERROR_RET(lynLoadModel(g_argModuleFile.c_str(), &model));
   ERROR_RET(lynModelGetDesc(model, &modelDesc));
 
   batch = modelDesc->inputTensorAttrArray->batchSize;
 
-  if (g_batch) {
+  if (g_batch)
+  {
     batch = g_batch;
     ERROR_RET(lynModelSetDynamicBatchSizeAsync(streamSend, model, batch));
-    std::cout << std::dec << "set batch " << g_batch << std::endl;
   }
 
   ApuInSize = modelDesc->inputDataLen;
-  apuIn = new BufferPool(ApuInSize * batch, SWAP_POOL_COUNT);  // n h w c
+  apuIn = new BufferPool(ApuInSize * batch, SWAP_POOL_COUNT); // n h w c
   ApuOutSize = modelDesc->outputDataLen * batch;
   apuOut = new BufferPool(ApuOutSize, SWAP_POOL_COUNT);
-  if (!g_file_input.empty()) {
+  if (!g_file_input.empty())
+  {
     hostin = malloc(ApuInSize * batch);
-    if (nullptr == hostin) {
+    if (nullptr == hostin)
+    {
       std::cerr << "malloc failed " << g_file_input.c_str();
       return -1;
     }
     std::ifstream inputFile(g_file_input, std::ios::in | std::ios::binary);
-    if (false == inputFile.is_open()) {
+    if (false == inputFile.is_open())
+    {
       std::cout << "test open failed " << g_file_input.c_str();
       return -1;
     }
@@ -195,21 +213,22 @@ int apuinfer() {
   start_time = getCurTimeStr();
   // heightNow = modelDesc->inputTensorAttrArray[0].dims[1];//nhwc
   // widthNow = modelDesc->inputTensorAttrArray[0].dims[2];//nhwc
-  if (g_dynamicHW) {
-    uint32_t height = g_hwVec[0];
-    uint32_t width = g_hwVec[1];
-    ERROR_RET(lynModelSetDynamicHWSizeAsync(streamSend, model, height, width));
-    std::cout << std::dec << "resolution height " << height << " width "
-              << width << std::endl;
+  if (g_dynamicHeight != 0)
+  {
+    ERROR_RET(lynModelSetDynamicHWSizeAsync(streamSend, model, g_dynamicHeight, g_dynamicWidth));
+    std::cout << std::dec << "resolution height " << g_dynamicHeight << " width "
+              << g_dynamicWidth << std::endl;
   }
   frameNum = 0;
   tFrameBeg = std::chrono::steady_clock::now();
   lynRecordEvent(streamRecv, eventStart);
-  while (!g_streamError) {
+  while (!g_streamError)
+  {
     apuOutBuffer = apuOut->Pop();
     apuInBuffer = apuIn->Pop();
 
-    if (!g_file_input.empty()) {
+    if (!g_file_input.empty())
+    {
       ERROR_RET(lynMemcpyAsync(streamSend, apuInBuffer, hostin,
                                ApuInSize * batch, ClientToServer));
     }
@@ -224,11 +243,12 @@ int apuinfer() {
     apuCallbackInfo->InBuffer = apuInBuffer;
     apuCallbackInfo->OutPool = apuOut;
     apuCallbackInfo->OutBuffer = apuOutBuffer;
-    ERROR_RET(lynStreamAddAsyncCallback(streamRecv, apu_buffer_callback,
+    ERROR_RET(lynStreamAddCallback(streamRecv, apu_buffer_callback,
                                         apuCallbackInfo));
     frameNum++;
 
-    if ((g_frameCount > 0) && frameNum >= g_frameCount) {
+    if ((g_frameCount > 0) && frameNum >= g_frameCount)
+    {
       break;
     }
   }
@@ -241,7 +261,7 @@ int apuinfer() {
 
   end_time = getCurTimeStr();
   tFrameSpan = tFrameEnd - tFrameBeg;
-  fps = g_frameCount * batch * 1000 / timees;  // tFrameSpan.count();
+  fps = g_frameCount * batch * 1000 / timees; // tFrameSpan.count();
 
   std::cout << "  start_time " << start_time << std::endl;
   std::cout << "    end_time " << end_time << std::endl;
@@ -253,65 +273,64 @@ int apuinfer() {
             << timees / 1000 << "s, FPS = " << (int)fps << std::endl;
 
 ret:
-  if (apuIn) delete apuIn;
-  if (apuOut) delete apuOut;
+  if (apuIn)
+    delete apuIn;
+  if (apuOut)
+    delete apuOut;
 
-  if (!g_file_input.empty()) {
-    if (hostin) free(hostin);
+  if (!g_file_input.empty())
+  {
+    if (hostin)
+      free(hostin);
   }
 
-  if (model) lynUnloadModel(model);
-  if (eventStart) lynDestroyEvent(eventStart);
-  if (eventStop) lynDestroyEvent(eventStop);
-  if (streamSend) lynDestroyStream(streamSend);
-  if (streamRecv) lynDestroyStream(streamRecv);
+  if (model)
+    lynUnloadModel(model);
+  if (eventStart)
+    lynDestroyEvent(eventStart);
+  if (eventStop)
+    lynDestroyEvent(eventStop);
+  if (streamSend)
+    lynDestroyStream(streamSend);
+  if (streamRecv)
+    lynDestroyStream(streamRecv);
 
-  if (context) lynDestroyContext(context);
+  if (context)
+    lynDestroyContext(context);
 
   return err;
 }
 
-int main(int argc, char *argv[]) {
-  std::cout << "usage: " << argv[0]
-            << " modelPath repeat_times [-v deviceid]  [-i input] [-o output] "
-               "[-y height width] [-b batchsize]"
-            << std::endl;
-  if (argc < 3) {
-    std::cout << "pls input modelpath repeat_times" << std::endl;
+bool argsParser(int argc, char *argv[])
+{
+  CLI::App app;
+  // 添加选项
+  app.add_option("-m", g_argModuleFile, "model path")->required();
+  app.add_option("-f", g_frameCount, "frame count")->required();
+  app.add_option("-i", g_file_input, "input MP4 video file path");
+  app.add_option("-o", g_file_output, "output file path");
+  app.add_option("-b", g_batch, "batch size")->default_val(1);
+  app.add_option("-d", g_deviceId, "lynxi device id. eg.:0")->default_val(0);
+  app.add_option("-w", g_dynamicWidth, "width")->default_val(0);
+  app.add_option("-y", g_dynamicHeight, "height")->default_val(0);
+
+  CLI11_PARSE(app, argc, argv);
+  return true;
+}
+
+int main(int argc, char *argv[])
+{
+  if (!argsParser(argc, argv))
+  {
     return -1;
   }
 
-  g_argModuleFile = argv[1];
-  g_frameCount = atoi(argv[2]);
-
-  if (argc >= 4) {
-    for (int i = 3; i < argc; i += 2) {
-      if (argv[i][1] == 'v')
-        g_deviceId = atoi(argv[i + 1]);
-      else if (argv[i][1] == 'i')
-        g_file_input = (argv[i + 1]);
-      else if (argv[i][1] == 'o')
-        g_file_output = (argv[i + 1]);
-      else if (argv[i][1] == 'b')
-        g_batch = atoi(argv[i + 1]);
-      else if (argv[i][1] == 'y') {
-        g_dynamicHW = 1;
-        uint32_t oneHorW;
-        std::string hwStr = argv[i + 1];
-        g_hwVec.clear();
-        std::istringstream iss(hwStr);
-        while (iss >> oneHorW) {
-          g_hwVec.push_back(oneHorW);
-        }
-        if ((g_hwVec.size() != 2)) {
-          std::cout << "error: pls input resolution height width  height width "
-                    << std::endl;
-          return -1;
-        }
-      }
-    }
+  if ((g_dynamicWidth == 0 && g_dynamicHeight != 0) || (g_dynamicWidth != 0 && g_dynamicHeight == 0))
+  {
+    std::cout << "error: pls input resolution height width " << std::endl;
+    return -1;
   }
-
+  
   apuinfer();
 
   return 0;

@@ -30,9 +30,9 @@ class decoder_attr:
 
 def usage():
     print("usage: python3 main.py")
-    print("\t -t    target path, eg: ../../../data/All_Clean_2023-06-13_10_32.jpg")
-    print("\t -s    source path, eg: ../../../data/All_Clean_2023-06-13_12_01_27.789072.jpg")
-    print("\t -p    params path, eg: ../../../data/params-A-new.json")
+    print("\t -t    target path, eg: ../../../data/multiple_input_output_model_infer_sample/All_Clean_2023-06-13_10_32.jpg")
+    print("\t -s    source path, eg: ../../../data/multiple_input_output_model_infer_sample/All_Clean_2023-06-13_12_01_27.789072.jpg")
+    print("\t -p    params path, eg: ../../../data/multiple_input_output_model_infer_sample/params-A-new.json")
     print("\t -m    model path, eg: ../../../model/pspnet_hrnet_w18_input_128_float16_11.80_/Net_0")
     print("\t -d    device id, default 0")
     print("\t -h    show help")
@@ -86,6 +86,10 @@ def main():
     ret = sdk.lyn_execute_model_async(apu_stream, model, model_input, apu_output, batch_size)
     common.error_check(ret, "lyn_execute_model_async")
 
+    # 等待流处理完
+    ret = sdk.lyn_synchronize_stream(apu_stream)
+    common.error_check(ret, "lyn_synchronize_stream")
+    
     result = []
     offset = 0
     off_address = apu_output
@@ -117,12 +121,12 @@ def main():
     # np.save("./lynxi_output_1.npy",ss_1)
     # np.save("./lynxi_output_2.npy",ss_2)
 
-    # 等待流处理完
-    ret = sdk.lyn_synchronize_stream(apu_stream)
-    common.error_check(ret, "lyn_synchronize_stream")
     # 销毁stream
     ret = sdk.lyn_destroy_stream(apu_stream)
     common.error_check(ret, "lyn_destroy_stream")
+    # 释放内存
+    ret = sdk.lyn_free(model_input)
+    common.error_check(ret, "lyn_free")
     ## 卸载模型
     ret = sdk.lyn_unload_model(model)
     common.error_check(ret, "lyn_unload_model")

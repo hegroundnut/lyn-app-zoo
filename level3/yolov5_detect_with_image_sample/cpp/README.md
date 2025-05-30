@@ -42,36 +42,36 @@ mkdir build && cd build && cmake .. && make
 在bin目录下运行
 
 ```bash
-Usage: yolov5_detect_with_image_sample [params] input_video
+./yolov5_detect_with_image_sample [OPTIONS] [input_video]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -c, --channelCount (value:1)
-                process channel count
-        -d, --device_id (value:0)
-                test device number which can be 0~N-1 (N is device count), eg.:0,1,2
-        -j, --jsonPath
-                json config path.If set this param, other params will be ignored!
-        -m, --modelPath (value:../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0)
-                yolov5s model path
-        -o, --osdPlugPath (value:../common/plugin/osd/lib/libOsdPlugin.so)
-                osd process plugin path
-        -p, --postPlugPath (value:../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so)
-                yolov5s post process plugin path
-        -s, --showType (value:1)
-                0: show test file directly, 1: save test result to be a file
 
-        input_video (value:../data/test.jpeg)
-                input jpeg file path
+POSITIONALS:
+  input_video TEXT [../data/yolov5_detect_with_image_sample/test.jpeg] 
+                              input MP4 video file path 
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -m,     --modelPath TEXT [../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0]  
+                              yolov5s model path 
+  -p,     --postPlugPath TEXT [../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so]  
+                              yolov5s post process plugin path 
+  -o,     --osdPlugPath TEXT [../common/plugin/osd/lib/libOsdPlugin.so]  
+                              osd process plugin path 
+  -d,     --device_id UINT [0]  
+                              test device number which can be 0~N-1 (N is device count), 
+                              eg.:0,1,2 
+  -c,     --channelCount UINT [1]  
+                              process channel count 
+  -s,     --showType INT [1]  0: show test file directly, 1: save test result to be a file
 
 cd bin/
-./yolov5_detect_with_image_sample input -m=modelPath  -d=deviceNum -p=postpluginPath -o=osdpluginPath -s=showType
+./yolov5_detect_with_image_sample input_video -m modelPath  -d deviceNum -p postpluginPath -o osdpluginPath -s showType
 ```
 
 比如
 
 ``` bash
-./yolov5_detect_with_image_sample ../data/test.jpeg -m=../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -d=0 -p=../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so -s=0
+./yolov5_detect_with_image_sample ../data/yolov5_detect_with_image_sample/test.jpeg -m ../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -d 0 -p ../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so -s 0
 ```
 
 运行后可直接显示图片，并且识别结果叠加在图片上。

@@ -390,10 +390,10 @@ class Encoder:
                 self.venc_recv_stream, self.venc_handle, enc_packet
             )
             common.error_check(ret, "lyn_venc_get_paramsset_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 self.venc_recv_stream, save_file_cb, encode_data
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
 
         ret = sdk.lyn_venc_sendframe_async(
             self.venc_send_stream, self.venc_handle, frame
@@ -408,26 +408,28 @@ class Encoder:
         encode_data.recv_pool = self.venc_recv_pool
         encode_data.file_path = self.output_path
         encode_data.output_path = self.output_path
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_send_stream,
             free_to_pool_callback,
             [self.frame_pool, frame.data],
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
         ret = sdk.lyn_venc_recvpacket_async(
             self.venc_recv_stream, self.venc_handle, enc_packet
         )
         common.error_check(ret, "lyn_venc_recvpacket_async")
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_recv_stream, save_file_cb, encode_data
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
 
     def __del__(self):
         sdk.lyn_synchronize_stream(self.venc_recv_stream)
         sdk.lyn_synchronize_stream(self.venc_send_stream)
         sdk.lyn_destroy_stream(self.venc_recv_stream)
         sdk.lyn_destroy_stream(self.venc_send_stream)
+        sdk.lyn_venc_close(self.venc_handle)
+        
 
 
 class OpencvWindow:
@@ -475,6 +477,8 @@ class FaceRecognition:
         self.osd_plugin_path = ""
         self.detect_model_path = ""
         self.recog_model_path = ""
+        self.__demux_hdl = ""
+        self.__vdec_hdl = ""
         self.faces_config = None
         self.print_stats = 0
         self.cost_info = {}
@@ -630,7 +634,7 @@ class FaceRecognition:
             if reconnect:
                 cb_data = recv_cb_data()
                 cb_data.reconnect = reconnect
-                ret = sdk.lyn_stream_add_async_callback(
+                ret = sdk.lyn_stream_add_callback(
                     recv_stream, put_to_queue, [self.__recv_queue, cb_data]
                 )
                 self.__send_queue.clear()
@@ -646,10 +650,10 @@ class FaceRecognition:
                 recv_stream, self.__vdec_hdl, cb_data.frame
             )
             common.error_check(ret, "lyn_vdec_recv_frame_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 recv_stream, put_to_queue, [self.__recv_queue, cb_data]
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
             if cancel_flag.value:
                 return
 
@@ -732,7 +736,7 @@ class FaceRecognition:
             if cb_data.reconnect:
                 df = detect_frame()
                 df.reconnect = cb_data.reconnect
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, put_to_queue, [self.__detect_result_queue, df]
                 )
                 self.__recv_queue.clear()
@@ -744,7 +748,7 @@ class FaceRecognition:
             sdk.lyn_record_event(ipe_stream, ipe_event_begin)
             ipeScrfd.calc_param(ipe_stream, cb_data.frame.data, ipe_buffer)
             sdk.lyn_record_event(ipe_stream, ipe_event_end)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 ipe_stream,
                 cal_event_cost,
                 [
@@ -764,7 +768,7 @@ class FaceRecognition:
                 apu_stream, face_detect_model, ipe_buffer, apu_buffer, batch_size
             )
             sdk.lyn_record_event(apu_stream, apu_event_end)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 apu_stream,
                 cal_event_cost,
                 [
@@ -803,7 +807,7 @@ class FaceRecognition:
             )
             common.error_check(ret, "lyn_plugin_run_async")
             sdk.lyn_record_event(post_stream, post_event_end)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream,
                 cal_event_cost,
                 [
@@ -813,13 +817,13 @@ class FaceRecognition:
                 ],
             )
 
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, self.detect_callback, [cb_data.frame, pDevDetectInfo]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [ipe_buffer_pool, ipe_buffer, "ipe_buffer"]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [apu_buffer_pool, apu_buffer, "apu_buffer"]
             )
             common.print_frame_rate(
@@ -831,6 +835,7 @@ class FaceRecognition:
         sdk.lyn_synchronize_stream(ipe_stream)
         sdk.lyn_synchronize_stream(apu_stream)
         sdk.lyn_synchronize_stream(post_stream)
+        sdk.lyn_free(pDevDetectInfo)
         sdk.lyn_destroy_event(ipe_event)
         sdk.lyn_destroy_event(apu_event)
         sdk.lyn_destroy_stream(ipe_stream)
@@ -914,7 +919,7 @@ class FaceRecognition:
             cb_data: detect_frame = self.__detect_result_queue.take()
             eos = cb_data.frame.eos
             if cb_data.reconnect:
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     osd_stream, put_to_queue, [self.__recognize_result_queue, cb_data]
                 )
                 self.__detect_result_queue.clear()
@@ -986,7 +991,7 @@ class FaceRecognition:
                     ipeAffine.calc_param(ipe_stream, pFaceCropIpeBufOut, ipe_buffer)
 
                     sdk.lyn_record_event(ipe_stream, ipe_event_end)
-                    sdk.lyn_stream_add_async_callback(
+                    sdk.lyn_stream_add_callback(
                         ipe_stream,
                         cal_event_cost,
                         [
@@ -1014,7 +1019,7 @@ class FaceRecognition:
                         )
                     )
                     sdk.lyn_record_event(apu_stream, apu_event_end)
-                    sdk.lyn_stream_add_async_callback(
+                    sdk.lyn_stream_add_callback(
                         apu_stream,
                         cal_event_cost,
                         [
@@ -1025,7 +1030,7 @@ class FaceRecognition:
                     )
 
                     common.error_check(
-                        sdk.lyn_stream_add_async_callback(
+                        sdk.lyn_stream_add_callback(
                             apu_stream,
                             free_device_memory,
                             pFaceCropIpeBufOut,
@@ -1033,13 +1038,13 @@ class FaceRecognition:
                     )
 
                     common.error_check(
-                        sdk.lyn_stream_add_async_callback(
+                        sdk.lyn_stream_add_callback(
                             apu_stream, return_buffers, [ipe_buffer_pool, [ipe_buffer]]
                         )
                     )
 
                     common.error_check(
-                        sdk.lyn_stream_add_async_callback(
+                        sdk.lyn_stream_add_callback(
                             apu_stream, ipe_destory_callback, [ipeCrop, ipeAffine]
                         )
                     )
@@ -1089,7 +1094,7 @@ class FaceRecognition:
 
                 pHostCosineBuf_c= pythonapi.PyCapsule_GetPointer(pHostCosineBuf , None)
                 common.error_check(
-                    sdk.lyn_stream_add_async_callback(
+                    sdk.lyn_stream_add_callback(
                         osd_stream,
                         face_recog_callback,
                         [pDevCosineBuf, pHostCosineBuf_c, faceIndexVec,
@@ -1104,7 +1109,7 @@ class FaceRecognition:
                     common.error_check(sdk.lyn_free(pDevFeatureApuBuf))
 
             sdk.lyn_record_event(osd_stream, post_event_end)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 osd_stream,
                 cal_event_cost,
                 [
@@ -1164,30 +1169,30 @@ class FaceRecognition:
                 )
 
                 common.error_check(
-                    sdk.lyn_stream_add_async_callback(
+                    sdk.lyn_stream_add_callback(
                         osd_stream,
                         free_device_memory,
                         pDevBoxesInfo,
                     )
                 )
 
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 osd_stream, put_to_queue, [self.__recognize_result_queue, cb_data]
             )
             if cancel_flag.value:
                 break
 
-        sdk.lyn_free(face_lib_features)
-        sdk.lyn_cosine_uninit()
         sdk.lyn_synchronize_stream(ipe_stream)
         sdk.lyn_synchronize_stream(apu_stream)
         sdk.lyn_synchronize_stream(osd_stream)
+        sdk.lyn_free(face_lib_features)
         sdk.lyn_destroy_event(ipe_event)
         sdk.lyn_destroy_event(apu_event)
         sdk.lyn_destroy_stream(ipe_stream)
         sdk.lyn_destroy_stream(apu_stream)
         sdk.lyn_destroy_stream(osd_stream)
         sdk.lyn_unload_model(face_recognize_model)
+        sdk.lyn_cosine_uninit()
 
         sdk.lyn_destroy_event(ipe_event_begin)
         sdk.lyn_destroy_event(ipe_event_end)
@@ -1240,6 +1245,10 @@ class FaceRecognition:
             self.__face_recognize_thread.join()
         if self.__generate_result_thread.is_alive():
             self.__generate_result_thread.join()
+        if self.__vdec_hdl != "":
+            ret = sdk.lyn_vdec_close(self.__vdec_hdl)
+        if self.__demux_hdl != "":
+            sdk.lyn_demux_close(self.__demux_hdl)
         sdk.lyn_plugin_unregister(self.post_plugin)
         sdk.lyn_plugin_unregister(self.osd_plugin)
         sdk.lyn_destroy_context(self.__ctx)

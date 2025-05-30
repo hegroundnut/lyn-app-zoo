@@ -80,7 +80,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "-i",
         "--input_video",
-        default="../../../data/MOT16-09.mp4",
+        default="../../../data/slowfast_video_sample/MOT16-09.mp4",
         help="input MP4 video file path",
     )
     parser.add_argument(
@@ -99,6 +99,7 @@ if __name__ == "__main__":
         help="detect model path",
     )
     parser.add_argument(
+        "-p",
         "--detect_post_plugin",
         default="../../../common/plugin/postprocess/cross_compiled_lib/libYolov8PosePostPlugin.so",
         help="detect post process plugin path",
@@ -110,6 +111,7 @@ if __name__ == "__main__":
         help="fslowfast model path",
     )
     parser.add_argument(
+        "-o",
         "--osd_plugin",
         default="../../../common/plugin/osd/lib/libOsdPlugin.so",
         help="osd plugin path",
@@ -121,13 +123,9 @@ if __name__ == "__main__":
         default=1,
         help="0: show test file directly, 1: save test result to be a file, 2: only save apu + postProcess",
     )
-    parser.add_argument(
-        "--config_file",
-        help="json config path(eg: ../../../data/config.json). If set this param, other params will be ignored",
-    )
 
     args = parser.parse_args()
-
+    args.config_file = None
 
     if not os.path.exists(args.detect_model):
         raise ("error: detect model is not exist.")
@@ -144,8 +142,8 @@ if __name__ == "__main__":
     if args.show_type < 0 or args.show_type >= 3:
         raise ("error: show type is invalid.")
 
-    if args.channel_num > 32:
-        raise (f"info: channel is not more than 32, it is set to 32")
+    if args.channel_num > 4:
+        raise (f"info: channel is not more than 4")
     elif args.channel_num < 1:
         raise ("info: channel is less than 1, it is set to 1")
 
@@ -153,4 +151,4 @@ if __name__ == "__main__":
 
     channel_infos = get_channel_infos(args)
 
-    start_process_p(main, channel_infos, cancel_flag)
+    start_process(main, channel_infos, cancel_flag)

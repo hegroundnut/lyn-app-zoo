@@ -22,87 +22,78 @@
 #include "imageDecoder.h"
 #include "imageEncoder.h"
 #include "ipeParamYolov3.h"
-#include "opencv2/opencv.hpp"
 #include "opencvWindow.hpp"
 #include "osd_plugin.h"
 #include "util.hpp"
 #include "yolox_post_process.h"
+#include "CLI/CLI11.hpp"
 
 using namespace std;
 
 using YOLOX_POST_FUNC = int (*)(YoloxPostProcessInfo_t *);
 
-int main(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_image | ../data/test.jpeg | input jpeg file path}"
-      "{@output_image | ../output.jpeg | output jpeg file path}"
-      "{@device_id | 0 | lynxi device id}"
-      "{post_plugin | ../common/plugin/postprocess/cross_compiled_lib/libYolov3PostPlugin.so "
-      "| yolov3 post process plugin path}"
-      "{plugin_type | 1 | post process plugin compile type, 0: not cross "
-      "compile, 1: cross compile}"
-      "{yolov3_model m | "
-      "../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0 | "
-      "yolov3 model path}"
-      "{label_file l | ../common/plugin/postprocess/yolox/label/label.v3.json "
-      "| yolov3 label path}"
-      "{osd_plugin | ../common/plugin/osd/lib/libOsdPlugin.so | osd plugin "
-      "path}"
-      "{help h ? |  | print help information.}";
+int main(int argc, char *argv[])
+{
+  CLI::App app;
+  std::string inputFile;
+  std::string outputFile;
+  int deviceId;
+  std::string postPlugin;
+  int pluginType;
+  std::string yolov3Model;
+  std::string labelFile;
+  std::string osdPlugin;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  app.add_option("input_image", inputFile, "input jpeg file path")->default_val("../data/yolov3_detect_with_image_sample/test.jpeg");
+  app.add_option("output_image", outputFile, "output jpeg file path")->default_val("../output.jpeg");
+  app.add_option("device_id", deviceId, "lynxi device id")->default_val(0);
+  app.add_option("-p,--post_plugin", postPlugin, "yolov3 post process plugin path")->default_val("../common/plugin/postprocess/lib/libYolov3PostPlugin.so");
+  app.add_option("-t,--plugin_type", pluginType, "post process plugin compile type, 0: not cross compile, 1: cross compile")->default_val(1);
+  app.add_option("-m,--yolov3_model", yolov3Model, "yolov3 model path")->default_val("../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0");
+  app.add_option("-l,--label_file", labelFile, "yolov3 label path")->default_val("../common/plugin/postprocess/yolox/label/label.v3.json");
+  app.add_option("-o,--osd_plugin", osdPlugin, "osd plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    return 0;
-  }
+  // 解析命令行参数
+  CLI11_PARSE(app, argc, argv);
 
-  string inputFile = parser.get<string>(0);
-  string outputFile = parser.get<string>(1);
-  int deviceId = parser.get<int>(2);
-  string postPlugin = parser.get<string>("post_plugin");
-  int pluginType = parser.get<int>("plugin_type");
-  string yolov3Model = parser.get<string>("yolov3_model");
-  string labelFile = parser.get<string>("label_file");
-  string osdPlugin = parser.get<string>("osd_plugin");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return 0;
-  }
-
-  if (!IsFileExist(inputFile)) {
+  if (!IsFileExist(inputFile))
+  {
     cout << "error : input jpeg file is not exsit." << endl;
     return 0;
   }
 
-  if (!IsValidDevice(deviceId)) {
+  if (!IsValidDevice(deviceId))
+  {
     cout << "error : device id is invalid." << endl;
     return 0;
   }
 
-  if (!IsFileExist(postPlugin)) {
+  if (!IsFileExist(postPlugin))
+  {
     cout << "error : yolov3 post process plugin is not exsit." << endl;
     return 0;
   }
 
-  if (pluginType != 0 && pluginType != 1) {
+  if (pluginType != 0 && pluginType != 1)
+  {
     cout << "error : plugin compile type is invalid." << endl;
     return 0;
   }
 
-  if (!IsFileExist(yolov3Model)) {
+  if (!IsFileExist(yolov3Model))
+  {
     cout << "error : yolov3 model is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(labelFile)) {
+  if (!IsFileExist(labelFile))
+  {
     cout << "error : label file is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(osdPlugin)) {
+  if (!IsFileExist(osdPlugin))
+  {
     cout << "error : osd plugin is not exsit." << endl;
     return 0;
   }
@@ -113,7 +104,8 @@ int main(int argc, char *argv[]) {
   nlohmann::json js = nlohmann::json::parse(ss.str());
 
   int labelCount = js.size();
-  if (labelCount == 0) {
+  if (labelCount == 0)
+  {
     cout << "error : label file is not invalid." << endl;
     return 0;
   }
@@ -123,7 +115,8 @@ int main(int argc, char *argv[]) {
   labelList.labels = new LabelInfo[labelCount];
   memset(labelList.labels, 0, sizeof(LabelInfo) * labelCount);
   string labelName;
-  for (int i = 0; i < labelCount; ++i) {
+  for (int i = 0; i < labelCount; ++i)
+  {
     labelName = js[i]["desc"].get<string>();
     strncpy(labelList.labels[i].name, labelName.c_str(),
             sizeof(labelList.labels[i].name) - 1);
@@ -183,17 +176,20 @@ int main(int argc, char *argv[]) {
   post_info.ori_height = imgInfo.output.height;
   post_info.class_num = labelCount;
   lynBoxesInfo *pDevBoxesInfo;
-    CHECK_ERR(lynMalloc((void **)&pDevBoxesInfo, sizeof(lynBoxesInfo)));
+  CHECK_ERR(lynMalloc((void **)&pDevBoxesInfo, sizeof(lynBoxesInfo)));
 
-  if (pluginType == 0) {  // 动态库加载
+  if (pluginType == 0)
+  { // 动态库加载
     void *handle = dlopen(postPlugin.c_str(), RTLD_NOW | RTLD_GLOBAL);
-    if (handle == nullptr) {
+    if (handle == nullptr)
+    {
       cout << "error : post plugin load fail." << endl;
       return 0;
     }
     YOLOX_POST_FUNC yoloxPostFunc =
         (YOLOX_POST_FUNC)dlsym(handle, "lynYoloxPostProcess");
-    if (yoloxPostFunc == nullptr) {
+    if (yoloxPostFunc == nullptr)
+    {
       cout << "error : post plugin has no lynYoloxPostProcess function."
            << endl;
       dlclose(handle);
@@ -214,12 +210,14 @@ int main(int argc, char *argv[]) {
     yoloxPostFunc(&post_info);
 
     CHECK_ERR(lynMemcpy(pDevBoxesInfo, boxesInfo, sizeof(lynBoxesInfo),
-                    ClientToServer));
+                        ClientToServer));
 
     delete boxesInfo;
     delete[] pHostApuOutData;
     dlclose(handle);
-  } else {  // lynxi plugin加载
+  }
+  else
+  { // lynxi plugin加载
     lynPlugin_t plugin;
     CHECK_ERR(lynPluginRegister(&plugin, postPlugin.c_str()));
 
@@ -279,7 +277,8 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynFree(decodeImg.data));
   yolov3ModelInfo.UnLoadModel();
 
-  if (ctx) {
+  if (ctx)
+  {
     CHECK_ERR(lynDestroyContext(ctx));
   }
 

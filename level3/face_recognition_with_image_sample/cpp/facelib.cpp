@@ -20,54 +20,49 @@
 #include <string>
 #include "imageDecoder.h"
 #include "ipeParamFaceRecognition.h"
-#include "opencv2/opencv.hpp"
+#include "CLI/CLI11.hpp"
 
 using namespace std;
 
-int main(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@face_image_path | ../data/face_images | input face image path}"
-      "{@config_file | ../data/face_config.json | input face config file}"
-      "{@model_path | "
-      "../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 | face "
-      "feature model path}"
-      "{@device_id | 0 | lynxi device id}"
-      "{help h ? |  | print help information.}";
+int main(int argc, char *argv[])
+{
+  CLI::App app;
+  string faceImagePath;
+  string configFile;
+  string modelPath;
+  int deviceId;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  app.add_option("-i,--face_image_path", faceImagePath, "input face image path")
+      ->default_val("../data/face_recognition_with_image_sample/face_images");
+  app.add_option("-c,--config_file", configFile, "input face config file")
+      ->default_val("../data/face_recognition_with_image_sample/face_config.json");
+  app.add_option("-m,--model_path", modelPath, "face feature model path")
+      ->default_val("../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0");
+  app.add_option("-d,--device_id", deviceId, "lynxi device id")
+      ->default_val(0);
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    return 0;
-  }
+  CLI11_PARSE(app, argc, argv);
 
-  string faceImagePath = parser.get<string>(0);
-  string configFile = parser.get<string>(1);
-  string modelPath = parser.get<string>(2);
-  int deviceId = parser.get<int>(3);
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return 0;
-  }
-
-  if (!IsFileExist(faceImagePath)) {
+  if (!IsFileExist(faceImagePath))
+  {
     cout << "error : input face image path is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(configFile)) {
+  if (!IsFileExist(configFile))
+  {
     cout << "error : input face config file is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(modelPath)) {
+  if (!IsFileExist(modelPath))
+  {
     cout << "error : face feature model path is not exsit." << endl;
     return 0;
   }
 
-  if (!IsValidDevice(deviceId)) {
+  if (!IsValidDevice(deviceId))
+  {
     cout << "error : device id is invalid." << endl;
     return 0;
   }
@@ -107,7 +102,8 @@ int main(int argc, char *argv[]) {
 
   // 循环将人脸图片录入人脸库中
   cout << "store in face lib ..." << endl;
-  for (auto &image : images) {
+  for (auto &image : images)
+  {
     // 4. 初始化解码图片类
     ImageDecoder imageDec;
     imageDec.Init(faceImagePath + "/" + image, false);
@@ -133,10 +129,10 @@ int main(int argc, char *argv[]) {
     uint8_t *pHostInferBufOut = new uint8_t[modelInfo.outputSize];
     CHECK_ERR(lynMemcpyAsync(stream, pHostInferBufOut, pDevInferBufOut,
                              modelInfo.outputSize, ServerToClient));
-    SetCallback(stream, [pHostInferBufOut, modelInfo, &featuresBin] {
+    SetCallback(stream, [pHostInferBufOut, modelInfo, &featuresBin]
+                {
       featuresBin.write((const char *)pHostInferBufOut, modelInfo.outputSize);
-      delete[] pHostInferBufOut;
-    });
+      delete[] pHostInferBufOut; });
     CHECK_ERR(lynSynchronizeStream(stream));
   }
 

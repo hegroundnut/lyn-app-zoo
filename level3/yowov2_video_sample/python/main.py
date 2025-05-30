@@ -296,12 +296,12 @@ class yowov2(infer_process):
                 )
             )
 
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.plugin_stream,
             free_to_pool_callback,
             [self.apu_output_mem_pool, apu_output_data],
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
 
     def run(self, attr: infer_process_attr):
         super().run(attr)

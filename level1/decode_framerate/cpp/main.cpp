@@ -22,7 +22,7 @@
 #include <fstream>
 #include <iostream>
 #include <lyn_api.h>
-#include "opencv2/opencv.hpp"
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
 using json = nlohmann::json;
 
@@ -32,21 +32,8 @@ std::atomic_int g_runningDecoders(0);
 
 static std::map<uint16_t, uint16_t> g_chipChannlMap;
 
-void ShowHelp(std::string processName) {
-  std::cout << "usage: " << processName << std::endl;
-  std::cout << "\t -i   input file, eg: ../data/MOT16-09.mp4" << std::endl;
-  std::cout << "\t -o   output path, eg: ./output/" << std::endl;
-  std::cout << "\t -n   output frame num, default 1,10 eg: num_min,num_max"
-            << std::endl;
-  std::cout << "\t -d   device id, default 0 eg.:0,1,2" << std::endl;
-  std::cout << "\t -c   channel count, default 1" << std::endl;
-  std::cout << "\t -r   repeat count, default 1" << std::endl;
-  std::cout << "\t -j   json config path." << std::endl;
-  std::cout << "\t -h   show help" << std::endl;
-  std::cout << "\t -?   show help" << std::endl;
-}
-
-struct DecoderAttr {
+struct DecoderAttr
+{
   std::string url;
   lynPixelFormat_t outFmt = LYN_PIX_FMT_NV12;
   lynScale_t scale = SCALE_NONE;
@@ -60,7 +47,8 @@ struct DecoderAttr {
   lynContext_t *context;
 };
 
-struct RecvCbData {
+struct RecvCbData
+{
   lynFrame_t frame;
   std::shared_ptr<BufferPool> framePool;
   int recvNum = 0;
@@ -68,7 +56,8 @@ struct RecvCbData {
   FrameRater *pFrameRater;
 };
 
-class VideoDecoder {
+class VideoDecoder
+{
 public:
   void Run(DecoderAttr attr);
   ~VideoDecoder();
@@ -95,7 +84,8 @@ private:
  *
  * @param  attr 运行参数
  */
-void VideoDecoder::Run(DecoderAttr attr) {
+void VideoDecoder::Run(DecoderAttr attr)
+{
   m_attr = attr;
   m_ctx = *m_attr.context;
   // 1 设置上下文环境
@@ -127,7 +117,8 @@ void VideoDecoder::Run(DecoderAttr attr) {
  * @brief 发送线程函数
  *
  */
-void VideoDecoder::SendThreadFunc() {
+void VideoDecoder::SendThreadFunc()
+{
   lynPacket_t pkt;
   bool eos = false;
   int ret;
@@ -139,13 +130,16 @@ void VideoDecoder::SendThreadFunc() {
   // 6.2 创建解码器发送指令流
   lynStream_t sendStream = nullptr;
   CHECK_ERR(lynCreateStream(&sendStream));
-  do {
+  do
+  {
     // 6.2 从解封装器获取一个包
     ret = lynDemuxReadPacket(m_demuxHdl, &pkt);
-    if (ret != 0) {
+    if (ret != 0)
+    {
       repeat--;
       CHECK_ERR(lynDemuxClose(m_demuxHdl));
-      if (repeat > 0) {
+      if (repeat > 0)
+      {
         CHECK_ERR(lynDemuxOpen(&m_demuxHdl, m_attr.url.c_str(), nullptr));
         m_sendNum = 0;
         continue;
@@ -159,11 +153,14 @@ void VideoDecoder::SendThreadFunc() {
     CHECK_ERR(lynSynchronizeStream(sendStream));
 
     // 6.4 释放pkt内存，并通知接收线程接收
-    if (!eos) {
+    if (!eos)
+    {
       CHECK_ERR(lynDemuxFreePacket(&pkt));
       m_sendQueue.put(++m_sendNum);
       g_totalSendNum++;
-    } else {
+    }
+    else
+    {
       m_sendQueue.put(-1);
     }
   } while (!eos);
@@ -176,7 +173,8 @@ void VideoDecoder::SendThreadFunc() {
  * @brief 接收线程函数
  *
  */
-void VideoDecoder::RecvThreadFunc() {
+void VideoDecoder::RecvThreadFunc()
+{
   // 7.1 设置接收线程上下文
   CHECK_ERR(lynSetCurrentContext(m_ctx));
 
@@ -193,10 +191,12 @@ void VideoDecoder::RecvThreadFunc() {
   FrameRater frameRater(m_attr.channelName);
   frameRater.SetInterval(1);
 
-  do {
+  do
+  {
     // 7.4 从解码器中获取解码结果
     bool takeResult = m_sendQueue.take(recvNum, 1000); // 1s
-    if (!takeResult) {
+    if (!takeResult)
+    {
       continue;
     }
 
@@ -211,19 +211,24 @@ void VideoDecoder::RecvThreadFunc() {
     CHECK_ERR(lynVdecRecvFrameAsync(recvStream, m_vdecHdl, &cbData->frame));
 
     // 7.5 在指令执行完成后，将内存归还到内存池
-    lynStreamAddAsyncCallback(
+    lynStreamAddCallback(
         recvStream,
-        [](void *data) -> int {
+        [](void *data) -> int
+        {
           RecvCbData *cb = (RecvCbData *)data;
-          if (cb->recvNum > 0) {
+          if (cb->recvNum > 0)
+          {
             cb->pFrameRater->AddFrame(1);
             g_totalRecvNum++;
-          } else {
+          }
+          else
+          {
             g_runningDecoders--;
           }
           if (!cb->attr->outputPath.empty() &&
               cb->recvNum >= cb->attr->outnumMin &&
-              cb->recvNum <= cb->attr->outnumMax) {
+              cb->recvNum <= cb->attr->outnumMax)
+          {
             uint8_t *hostBuf = (uint8_t *)malloc(cb->frame.size);
             CHECK_ERR(lynMemcpy(hostBuf, cb->frame.data, cb->frame.size,
                                 ServerToClient));
@@ -234,7 +239,9 @@ void VideoDecoder::RecvThreadFunc() {
                     cb->attr->chanId, cb->recvNum);
             CHECK_ERR(DumpFile(hostBuf, cb->frame.size, dumpPath));
             free(hostBuf);
-          } else {
+          }
+          else
+          {
             cb->framePool->Push(cb->frame.data);
           }
 
@@ -253,112 +260,111 @@ void VideoDecoder::RecvThreadFunc() {
  * @brief 析构函数
  *
  */
-VideoDecoder::~VideoDecoder() {
+VideoDecoder::~VideoDecoder()
+{
   CHECK_ERR(lynSetCurrentContext(m_ctx));
-  if (m_sendThread->joinable()) {
+  if (m_sendThread->joinable())
+  {
     m_sendThread->join();
     delete m_sendThread;
     m_sendThread = nullptr;
   }
 
-  if (m_recvThread->joinable()) {
+  if (m_recvThread->joinable())
+  {
     m_recvThread->join();
     delete m_recvThread;
     m_recvThread = nullptr;
   }
 
-  if (m_vdecHdl != nullptr) {
+  if (m_vdecHdl != nullptr)
+  {
     CHECK_ERR(lynVdecClose(m_vdecHdl));
   }
 }
 
 uint32_t channelNum = 1;
 
-bool argsParser(int argc, char *argv[], DecoderAttr &attr) {
+bool argsParser(int argc, char *argv[], DecoderAttr &attr)
+{
   ArgsParse::argChipsVec.clear();
-  ArgsParse::argChipsVec.emplace_back(0);
 
-  // get params
-  const char *keys =
-      "{@inputFile | ../data/MOT16-09.mp4 | input MP4 video file path}"
-      "{@outputPath | ../data/| output file path}"
-      "{frameNum n | 1,10 | output frame num, eg: num_min,num_max}"
-      "{device_id d | 0 | lynxi device id, eg.:0,1,2}"
-      "{channelCount c | 1 | process channel count}"
-      "{repeatCount r | 1 | repeat count}"
-      "{help h ? |  | print help information.}";
+  std::string argFrameNum;
+  std::string deviceIDs;
+  std::string argChannelCount;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  CLI::App app;
+  // 添加选项
+  app.add_option("-i", attr.url, "input MP4 video file path")->default_val("../data/decode_framerate/MOT16-09.mp4");
+  app.add_option("-o", attr.outputPath, "output file path")->default_val("../data/");
+  app.add_option("-n", argFrameNum, "output frame num, eg: num_min,num_max")->default_val("1,10");
+  app.add_option("-d", deviceIDs, "lynxi device id 0~N-1 (N is device count), eg.:0,1,2")->default_val("0");
+  app.add_option("-c", channelNum, "process channel count")->default_val(1);
+  app.add_option("-r", attr.repeatNum, "repeat count")->default_val(1);
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    return false;
+  // 解析命令行参数
+  CLI11_PARSE(app, argc, argv);
+
+  sscanf(argFrameNum.c_str(), "%d,%d", &attr.outnumMin, &attr.outnumMax);
+
+  if (ArgsParse::setChips(deviceIDs.c_str(), ',') == false)
+  {
+    std::cout << "setChips error" << std::endl;
+    return 0;
   }
 
-  attr.url = parser.get<std::string>(0);
-  attr.outputPath = parser.get<std::string>(1);
-  sscanf(parser.get<std::string>("frameNum").c_str(), "%d,%d", &attr.outnumMin, &attr.outnumMax);
-  std::string deviceIDs = parser.get<std::string>("device_id");
-  channelNum = parser.get<int>("channelCount");
-  attr.repeatNum = parser.get<int>("repeatCount");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
-
-  if (ArgsParse::setChips(deviceIDs.c_str(), ',') == false) {
-        std::cout << "setChips error" << std::endl;
-        return 0;
-      }
-
-  if (attr.url.empty()) {
+  if (attr.url.empty())
+  {
     std::cout << "input file miss" << std::endl;
-    parser.printMessage();
     return false;
   }
 
   if (attr.outnumMin >= attr.outnumMax || attr.outnumMin == 0 ||
-      attr.outnumMax == 0) {
+      attr.outnumMax == 0)
+  {
     std::cout << "args error" << std::endl;
-    parser.printMessage();
     return false;
   }
 
   return true;
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[])
+{
   DecoderAttr attr;
   std::vector<DecoderAttr> decoderAttrVec;
   std::vector<lynContext_t *> contextVec;
 
-  if (!argsParser(argc, argv, attr)) {
+  if (!argsParser(argc, argv, attr))
+  {
     return -1;
   }
 
   //  创建 context
-    for (uint32_t i = 0; i < ArgsParse::argChipsVec.size(); ++i) {
-      lynContext_t *context = new lynContext_t;
-      CHECK_ERR(lynCreateContext(context, ArgsParse::argChipsVec[i]));
-      CHECK_ERR(lynRegisterErrorHandler(StreamErrorHandler, nullptr));
-      for (uint32_t j = 0; j < channelNum; ++j) {
-        attr.context = context;
-        attr.deviceId = ArgsParse::argChipsVec[i];
-        attr.chanId = j;
-        attr.channelName = "device" + std::to_string(attr.deviceId) +
-                           +"  channel" + "_" + std::to_string(j) + attr.url;
+  for (uint32_t i = 0; i < ArgsParse::argChipsVec.size(); ++i)
+  {
+    lynContext_t *context = new lynContext_t;
+    CHECK_ERR(lynCreateContext(context, ArgsParse::argChipsVec[i]));
+    CHECK_ERR(lynRegisterErrorHandler(StreamErrorHandler, nullptr));
+    for (uint32_t j = 0; j < channelNum; ++j)
+    {
+      attr.context = context;
+      attr.deviceId = ArgsParse::argChipsVec[i];
+      attr.chanId = j;
+      attr.channelName = "device" + std::to_string(attr.deviceId) +
+                         +"  channel" + "_" + std::to_string(j) + attr.url;
 
-        decoderAttrVec.emplace_back(attr);
-      }
-      contextVec.emplace_back(context);
-      g_chipChannlMap.emplace(ArgsParse::argChipsVec[i], ArgsParse::argChannel);
+      decoderAttrVec.emplace_back(attr);
     }
+    contextVec.emplace_back(context);
+    g_chipChannlMap.emplace(ArgsParse::argChipsVec[i], ArgsParse::argChannel);
+  }
 
   std::vector<std::shared_ptr<VideoDecoder>> decoders;
 
   // 根据通道数创建多路解码器
-  for (uint32_t i = 0; i < decoderAttrVec.size(); ++i) {
+  for (uint32_t i = 0; i < decoderAttrVec.size(); ++i)
+  {
     DecoderAttr deAttr = decoderAttrVec[i];
     auto decoder = std::make_shared<VideoDecoder>();
     decoders.push_back(decoder);
@@ -368,8 +374,10 @@ int main(int argc, char *argv[]) {
   decoders.clear();
 
   //  释放资源
-  for (auto &devCtx : contextVec) {
-    if (devCtx) {
+  for (auto &devCtx : contextVec)
+  {
+    if (devCtx)
+    {
       CHECK_ERR(lynDestroyContext(*devCtx));
       delete devCtx;
     }

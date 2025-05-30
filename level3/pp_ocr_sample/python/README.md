@@ -35,25 +35,24 @@ positional arguments:
 
 optional arguments:
   -h, --help            show this help message and exit
-  --ocr_detect_model ocr_detect_model
+  -m1, --ocr_detect_model ocr_detect_model
                         ocr detect model path
-  --ocr_detect_post_plugin ocr_detect_post_plugin
+  -p, --ocr_detect_post_plugin ocr_detect_post_plugin
                         ocr detect post process plugin path
-  --ocr_recog_model ocr_recog_model
+  -m2, --ocr_recog_model ocr_recog_model
                         ocr recog model path
-  --ocr_cls_model ocr_cls_model
+  -m3, --ocr_cls_model ocr_cls_model
                         ocr cls model path
-  --osd_plugin osd_plugin
+  -o, --osd_plugin osd_plugin
                         osd plugin path
+  -k, --keys_file_path keys_file_path
+                        ppocr keys file path
 ```
 
 在本sample的python目录中执行
 
 ```bash
-python3 main.py ocr_sample.jpeg ./output_ocr.jpeg 0 --ocr_detect_model=paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0/ --ocr_detect_post_plugin=../../../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so
---ocr_recog_model=../../../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0
---ocr_cls_model=../../../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0
---osd_plugin=../../../common/plugin/osd/lib/libOsdPlugin.so
+python3 main.py ../../../data/pp_ocr_sample/ocr_sample.jpeg ../../../data/pp_ocr_sample/output_ocr.jpeg 0 -m1 ../../../model/paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0/ -p ../../../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so -m2 ../../../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 -m3 ../../../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 -o ../../../common/plugin/osd/lib/libOsdPlugin.so -k ../../../data/pp_ocr_sample/ppocr_keys_v1.txt
 
 ```
 

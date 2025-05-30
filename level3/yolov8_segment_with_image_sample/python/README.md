@@ -44,6 +44,6 @@ optional arguments:
 
 ## 3. 测试结果
 ```bash
-python3 main.py ../../../data/test1.jpeg ./o.jpeg 0 --post_plugin ../../../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so --osd_plugin ../../../common/plugin/osd-opencv/lib/libOsdPlugin.so --model ../../../model/yolov8s-seg_b1_h640_w640_c3_iuint8_ofloat32_0000/Net_0
+python3 main.py ../../../data/yolov8_segment_with_image_sample/test.jpeg ./o.jpeg 0 --post_plugin ../../../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so --osd_plugin ../../../common/plugin/osd-opencv/lib/libOsdPlugin.so --model ../../../model/yolov8s-seg_b1_h640_w640_c3_iuint8_ofloat32_0000/Net_0
 
 正确运行后将识别结果叠加在图片上，并保存

@@ -18,10 +18,18 @@
 #include <iostream>
 #include "lyn_smi.h"
 #include "util.hpp"
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
 using namespace std;
 
 int main(int argc, char *argv[]) {
+  CLI::App app;
+  int deviceId = 0;
+  // 添加选项
+  app.add_option("-d", deviceId, "lynxi device id. eg.:0")->default_val(0);
+
+  CLI11_PARSE(app, argc, argv);
+
   // 获取板卡版本号信息
   lynDriverVersionS_t driverVersion;
   int err = lynGetDriverVersionS(&driverVersion);
@@ -32,13 +40,13 @@ int main(int argc, char *argv[]) {
     std::cout << "driverVersion:" << driverVersion.driverVersion << std::endl;
   }
 
-  // 获取芯片0参数信息
-  lynDeviceProperties_t device0Prop;
-  err = lynGetDeviceProperties(0, &device0Prop);
+  // 获取芯片参数信息
+  lynDeviceProperties_t deviceProp;
+  err = lynGetDeviceProperties(deviceId, &deviceProp);
   if (0 != err) {
     std::cout << "lynGetDeviceProperties failed" << std::endl;
   } else {
-    std::cout << "boardPowerDraw 0:" << device0Prop.boardPowerDraw << std::endl;
+    std::cout << "chip " << deviceId << " boardPowerDraw :" << deviceProp.boardPowerDraw / 1000 << "W" << std::endl;
   }
 
   return 0;

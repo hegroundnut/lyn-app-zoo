@@ -178,7 +178,7 @@ class VideoEncoder {
       pEncodeData->pPacketPool = m_pRecvPool;
       CHECK_ERR(lynVencGetParamsSetAsync(m_RecvStream, m_hVencode,
                                          pEncodeData->pPacket));
-      CHECK_ERR(lynStreamAddAsyncCallback(m_RecvStream, OnRecvEncodeCallback,
+      CHECK_ERR(lynStreamAddCallback(m_RecvStream, OnRecvEncodeCallback,
                                           pEncodeData));
     }
 
@@ -188,7 +188,7 @@ class VideoEncoder {
     pSendEncData->data = frame->data;
     bool bEos = frame->eos;
     CHECK_ERR(lynVencSendFrameAsync(m_SendStream, m_hVencode, frame));
-    CHECK_ERR(lynStreamAddAsyncCallback(
+    CHECK_ERR(lynStreamAddCallback(
         m_SendStream,
         [](void *userData) -> lynError_t {
           SEND_ENCODE_DATA_T *pUserDataIn =
@@ -210,7 +210,7 @@ class VideoEncoder {
 
     CHECK_ERR(
         lynVencRecvPacketAsync(m_RecvStream, m_hVencode, pEncodeData->pPacket));
-    CHECK_ERR(lynStreamAddAsyncCallback(m_RecvStream, OnRecvEncodeCallback,
+    CHECK_ERR(lynStreamAddCallback(m_RecvStream, OnRecvEncodeCallback,
                                         pEncodeData));
   }
 };

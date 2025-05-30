@@ -86,10 +86,11 @@ def process_cv2_inputs(frames):
     Returns:
         list: List of pathway inputs, each shaped (1, C, T, H, W).
     """
-    # Convert to numpy array and normalize
-    inputs = np.array(frames, dtype=np.float32) / 255.0
-    inputs = array_normalize(inputs, MEAN, STD)  # e.g., mean=[0.45, 0.45, 0.45]
-    
+    # # Convert to numpy array and normalize
+    # inputs = np.array(frames, dtype=np.float32) / 255.0
+    # inputs = array_normalize(inputs, MEAN, STD)  # e.g., mean=[0.45, 0.45, 0.45]
+    inputs = np.array(frames, dtype=np.float32)
+
     # Reorder axes: (T, H, W, C) -> (C, T, H, W)
     inputs = np.transpose(inputs, (3, 0, 1, 2))
     
@@ -224,7 +225,7 @@ class Encoder:
         common.error_check(ret, "lyn_venc_open")
         self.output_path = output_path
         self.venc_recv_pool = bufferpool.buffer_pool(
-            self.vdec_out_info.predict_buf_size, 25
+            self.vdec_out_info.predict_buf_size, 5
         )
 
     def encode(
@@ -355,7 +356,7 @@ class Recognition:
             self.codec_para, self.__vdec_attr
         )
         common.error_check(ret, "lyn_vdec_get_out_info")
-        self.frame_pool = bufferpool.buffer_pool(self.vdec_out_info.predict_buf_size, 25)
+        self.frame_pool = bufferpool.buffer_pool(self.vdec_out_info.predict_buf_size, 5)
         self.frame_pool_copy = bufferpool.buffer_pool(self.vdec_out_info.predict_buf_size, BOX_SIZE)
 
     def init_demuxer(self):
@@ -477,7 +478,7 @@ class Recognition:
             if reconnect:
                 cb_data = recv_cb_data()
                 cb_data.reconnect = reconnect
-                ret = sdk.lyn_stream_add_async_callback(
+                ret = sdk.lyn_stream_add_callback(
                     recv_stream, put_to_queue, [self.__recv_queue, cb_data]
                 )
                 self.__send_queue.clear()
@@ -510,29 +511,29 @@ class Recognition:
                 sdk.lyn_memcpy_dir_t.ServerToServer,
             ), "decoder_recv lyn_memcpy_async")
 
-            common.error_check(sdk.lyn_stream_add_async_callback(
+            common.error_check(sdk.lyn_stream_add_callback(
                 recv_stream, free_to_pool_callback, [self.frame_pool, recv_frame.data]
             ))
 
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 recv_stream, put_to_queue, [self.__recv_queue, cb_data]
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
 
 
     def detect_callback(self, callback_data):
         """将后处理结果复制回来，将frame和box信息放入检测结果队列"""
-        size = ctypes.sizeof(LynPoseInfo)
-        host_buf_arr = np.zeros(size, dtype=np.uint8)
-        host_buf = sdk.lyn_numpy_to_ptr(host_buf_arr)
-        ret = sdk.lyn_memcpy(
-            host_buf,
-            callback_data[1],
-            size,
-            sdk.lyn_memcpy_dir_t.ServerToClient,
-        )
-        common.error_check(ret, "detect_callback lyn_memcpy")
         if not callback_data[0][0].host_box_info:
+            size = ctypes.sizeof(LynPoseInfo)
+            host_buf_arr = np.zeros(size, dtype=np.uint8)
+            host_buf = sdk.lyn_numpy_to_ptr(host_buf_arr)
+            ret = sdk.lyn_memcpy(
+                host_buf,
+                callback_data[1],
+                size,
+                sdk.lyn_memcpy_dir_t.ServerToClient,
+            )
+            common.error_check(ret, "detect_callback lyn_memcpy")
             callback_data[0][0].host_box_info = host_buf_arr
         self.__detect_result_queue.put(callback_data[0])
         return 0
@@ -566,8 +567,8 @@ class Recognition:
             model_width * model_height * model_desc.inputTensorAttrArray[0].dims[3]
         )
         apu_output_size = model_desc.outputDataLen
-        apu_buffer_pool = bufferpool.buffer_pool(apu_output_size, 5)
-        ipe_buffer_pool = bufferpool.buffer_pool(ipe_output_size, 5)
+        apu_buffer_pool = bufferpool.buffer_pool(apu_output_size, 1)
+        ipe_buffer_pool = bufferpool.buffer_pool(ipe_output_size, 1)
 
         # 初始化IPE
         self.ipeYolov8 = ipeParamYolov8.IpeParamYolov8(model_width, model_height)
@@ -593,7 +594,7 @@ class Recognition:
                     reconnect = True
                     if detect_frame_clip:
                         detect_frame_clip[-1].reconnect = cb_data.reconnect
-                    sdk.lyn_stream_add_async_callback(
+                    sdk.lyn_stream_add_callback(
                         post_stream, put_to_queue, [self.__detect_result_queue, detect_frame_clip]
                     )           
                     self.__recv_queue.clear()
@@ -610,7 +611,7 @@ class Recognition:
             if reconnect:
                 continue
             elif eos:
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, put_to_queue, [self.__detect_result_queue, detect_frame_clip]
                 )
                 break
@@ -659,23 +660,23 @@ class Recognition:
             )
             common.error_check(ret, "lyn_plugin_run_async")
 
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, self.detect_callback, [detect_frame_clip, pose_info_apu_ptr]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [ipe_buffer_pool, ipe_buffer, "ipe_buffer"]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [apu_buffer_pool, apu_buffer, "apu_buffer"]
             )
 
+        sdk.lyn_synchronize_stream(ipe_stream)
+        sdk.lyn_synchronize_stream(apu_stream)
+        sdk.lyn_synchronize_stream(post_stream)
         self.ipeYolov8.destory()
         apu_buffer_pool.free_buffers()
         ipe_buffer_pool.free_buffers()
         sdk.lyn_free(pose_info_apu_ptr)
-        sdk.lyn_synchronize_stream(ipe_stream)
-        sdk.lyn_synchronize_stream(apu_stream)
-        sdk.lyn_synchronize_stream(post_stream)
         sdk.lyn_destroy_event(ipe_event)
         sdk.lyn_destroy_event(apu_event)
         sdk.lyn_destroy_stream(ipe_stream)
@@ -683,13 +684,34 @@ class Recognition:
         sdk.lyn_destroy_stream(post_stream)
         sdk.lyn_unload_model(detect_model)
 
+    def put_to_recognize_result_queue(self, d):
+        #因编解码器地址绑定，最多25个buf，这里需要拷回到frame_pool那25个地址重复使用才行
+        decoder_frame_pool_data = self.frame_pool.pop()
+        common.error_check(sdk.lyn_memcpy_async(
+            self.osd_stream,
+            decoder_frame_pool_data,
+            d.frame.data,
+            d.frame.size,
+            sdk.lyn_memcpy_dir_t.ServerToServer,
+        ), "lyn_memcpy_async to frame_pool")
+
+        common.error_check(sdk.lyn_stream_add_callback(
+            self.osd_stream, free_to_pool_callback, [self.frame_pool_copy, d.frame.data]
+        ))
+
+        d.frame.data = decoder_frame_pool_data
+
+        sdk.lyn_stream_add_callback(
+            self.osd_stream, put_to_queue, [self.__recognize_result_queue, d]
+        )
+
     def recognize(self, cancel_flag):
         sdk.lyn_set_current_context(self.__ctx)
         ipe_stream, ret = sdk.lyn_create_stream()
         common.error_check(ret, "lyn_create_stream")
         apu_stream, ret = sdk.lyn_create_stream()
         common.error_check(ret, "lyn_create_stream")
-        osd_stream, ret = sdk.lyn_create_stream()
+        self.osd_stream, ret = sdk.lyn_create_stream()
         common.error_check(ret, "lyn_create_stream")
 
         ipe_event, ret = sdk.lyn_create_event()
@@ -724,7 +746,7 @@ class Recognition:
 
         ipe_output_size = model_input_img_h * model_input_img_w * model_input_img_c
 
-        ipe_buffer_pool = bufferpool.buffer_pool(ipe_output_size, 5)
+        ipe_buffer_pool = bufferpool.buffer_pool(ipe_output_size, 1)
 
         input_size0, _ = sdk.lyn_model_get_input_tensor_data_len_by_index(recognize_model, 0)
         input_size1, _ = sdk.lyn_model_get_input_tensor_data_len_by_index(recognize_model, 1)
@@ -732,32 +754,11 @@ class Recognition:
 
         input_sizes = [input_size0, input_size1, input_size2]
 
-        model_input_buffer_pool = bufferpool.buffer_pool(model_input_size, 5)
-        model_output_buffer_pool = bufferpool.buffer_pool(model_output_size, 5)
+        model_input_buffer_pool = bufferpool.buffer_pool(model_input_size, 1)
+        model_output_buffer_pool = bufferpool.buffer_pool(model_output_size, 1)
 
         pHostBoxesInfo = Box()
         eos = False
-
-        def put_to_recognize_result_queue(d):
-            #因编解码器地址绑定，最多25个buf，这里需要拷回到frame_pool那25个地址重复使用才行
-            decoder_frame_pool_data = self.frame_pool.pop()
-            common.error_check(sdk.lyn_memcpy_async(
-                osd_stream,
-                decoder_frame_pool_data,
-                d.frame.data,
-                d.frame.size,
-                sdk.lyn_memcpy_dir_t.ServerToServer,
-            ), "lyn_memcpy_async to frame_pool")
-
-            common.error_check(sdk.lyn_stream_add_async_callback(
-                osd_stream, free_to_pool_callback, [self.frame_pool_copy, d.frame.data]
-            ))
-
-            d.frame.data = decoder_frame_pool_data
-
-            sdk.lyn_stream_add_async_callback(
-                osd_stream, put_to_queue, [self.__recognize_result_queue, d]
-            )
 
         while True:
             cb_data: list[detect_frame] = self.__detect_result_queue.take()
@@ -766,12 +767,12 @@ class Recognition:
             eos = cb_data[-1].frame.eos
             if cb_data[-1].reconnect:
                 for data in cb_data:
-                    put_to_recognize_result_queue(data)
+                    self.put_to_recognize_result_queue(data)
                 self.__detect_result_queue.clear()
                 continue
             if eos or len(cb_data) < BOX_SIZE:
                 for data in cb_data:
-                    put_to_recognize_result_queue(data)
+                    self.put_to_recognize_result_queue(data)
                 break
 
             host_buf = sdk.lyn_numpy_to_ptr(cb_data[0].host_box_info)
@@ -780,7 +781,7 @@ class Recognition:
 
             if detect_info.boxesNum <= 0:
                 for d in cb_data:
-                    put_to_recognize_result_queue(d)
+                    self.put_to_recognize_result_queue(d)
                 continue
 
             boxes_np = np.array([
@@ -868,17 +869,17 @@ class Recognition:
             ), f"lyn_memcpy model_output_buffer")
 
             common.error_check(
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     apu_stream, return_buffers, [ipe_buffer_pool, [ipe_buffer]]
                 )
             )
             common.error_check(
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     apu_stream, return_buffers, [model_input_buffer_pool, [model_input_buffer]]
                 )
             )
             common.error_check(
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     apu_stream, return_buffers, [model_output_buffer_pool, [model_output_buffer]]
                 )
             )
@@ -901,7 +902,7 @@ class Recognition:
 
             if self.show_type < 2:
                 sdk.lyn_record_event(apu_stream, apu_event)
-                sdk.lyn_stream_wait_event(osd_stream, apu_event)
+                sdk.lyn_stream_wait_event(self.osd_stream, apu_event)
                 for i in range(BOX_SIZE):
                     if i == mid_box_idx:
                         cb_data[mid_box_idx].host_box_info = pHostBoxesInfo
@@ -915,7 +916,7 @@ class Recognition:
                         pDevBoxesInfo, ret = sdk.lyn_malloc(ctypes.sizeof(Box))
                         common.error_check(
                             sdk.lyn_memcpy_async(
-                                osd_stream,
+                                self.osd_stream,
                                 pDevBoxesInfo,
                                 pHostBoxesInfo_ptr,
                                 ctypes.sizeof(Box),
@@ -941,7 +942,7 @@ class Recognition:
                         )
                         common.error_check(
                             sdk.lyn_plugin_run_async(
-                                osd_stream,
+                                self.osd_stream,
                                 self.osd_plugin,
                                 "lynDrawBoxAndText",
                                 osd_para,
@@ -950,42 +951,43 @@ class Recognition:
                         )
 
                         common.error_check(
-                            sdk.lyn_stream_add_async_callback(
-                                osd_stream,
+                            sdk.lyn_stream_add_callback(
+                                self.osd_stream,
                                 free_device_memory,
                                 pDevBoxesInfo,
                             )
                         )
                     else:
-                        cb_data[i].host_box_info = Box()
+                        cb_data[i].host_box_info = None
 
-                    put_to_recognize_result_queue(cb_data[i])
+                    self.put_to_recognize_result_queue(cb_data[i])
 
             else:
                 for i in range(BOX_SIZE):
                     if i == mid_box_idx:
                         cb_data[mid_box_idx].host_box_info = pHostBoxesInfo
                     else:
-                        cb_data[i].host_box_info = Box()
+                        cb_data[i].host_box_info = None
 
-                    put_to_recognize_result_queue(cb_data[i])
+                    self.put_to_recognize_result_queue(cb_data[i])
             
             common.print_frame_rate(
                 f"{self.device_id}_{self.channel_id}", None
             )
 
+        sdk.lyn_synchronize_stream(ipe_stream)
+        sdk.lyn_synchronize_stream(apu_stream)
+        sdk.lyn_synchronize_stream(self.osd_stream)
         ipe_buffer_pool.free_buffers()
         model_input_buffer_pool.free_buffers()
         model_output_buffer_pool.free_buffers()
         self.ipeSlowfast.destory()
-        sdk.lyn_synchronize_stream(ipe_stream)
-        sdk.lyn_synchronize_stream(apu_stream)
-        sdk.lyn_synchronize_stream(osd_stream)
+
         sdk.lyn_destroy_event(ipe_event)
         sdk.lyn_destroy_event(apu_event)
         sdk.lyn_destroy_stream(ipe_stream)
         sdk.lyn_destroy_stream(apu_stream)
-        sdk.lyn_destroy_stream(osd_stream)
+        sdk.lyn_destroy_stream(self.osd_stream)
         sdk.lyn_unload_model(recognize_model)
 
     def generate_result(self, cancel_flag):

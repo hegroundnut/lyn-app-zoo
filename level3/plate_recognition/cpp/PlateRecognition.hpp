@@ -49,7 +49,7 @@ typedef struct{
  * @param cb 回调函数
  */
 void addAsyncCallback(lynStream_t stream, std::function<void()> cb) {
-    CHECK_ERR(lynStreamAddAsyncCallback(
+    CHECK_ERR(lynStreamAddCallback(
         stream,
         [](void *_ud) -> lynError_t {
             try {

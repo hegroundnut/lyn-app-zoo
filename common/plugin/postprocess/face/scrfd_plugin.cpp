@@ -11,7 +11,8 @@
 #include "lyn_plugin_dev.h"
 #endif
 
-struct SCRFDConfig {
+struct SCRFDConfig
+{
   int num_anchor;
   std::vector<int> strides;
   // give class name back to user
@@ -22,7 +23,8 @@ static SCRFDConfig default_SCRFD_config = {
     {8, 16, 32},
 };
 
-static inline float half2float(int16_t ib) {
+static inline float half2float(int16_t ib)
+{
   const int sig[2] = {1, -1};
   const float result = 5.96046e-08;
 
@@ -35,8 +37,10 @@ static inline float half2float(int16_t ib) {
   {
     if (0 == e)
       return sig[s] * m * result;
-    else {
-      union {
+    else
+    {
+      union
+      {
         unsigned int u32;
         float f32;
       } ou;
@@ -48,16 +52,17 @@ static inline float half2float(int16_t ib) {
   }
 }
 
-static inline int16_t float2half(float value) {
+static inline int16_t float2half(float value)
+{
   int16_t ob;
   //            uint16 s,e,m;
   int16_t s, m;
-  int e;  // modified by puyang.wang@lynxi。修正接近于0的值不能正确转换的bug。
+  int e; // modified by puyang.wang@lynxi。修正接近于0的值不能正确转换的bug。
   // int16_t expBitNum = 5;
   // int16_t baseBitNum = 15 - expBitNum;
-  int maxExp = 32;     // pow(2,expBitNum);
-  int maxBase = 1024;  // pow(2,baseBitNum);
-  int biasExp = 15;    // maxExp/2 - 1;
+  int maxExp = 32;    // pow(2,expBitNum);
+  int maxBase = 1024; // pow(2,baseBitNum);
+  int biasExp = 15;   // maxExp/2 - 1;
   s = value < 0;
   double thd2;
   // thd1 = (maxBase-1)*1.0/maxBase * pow(2,(1 - biasExp));
@@ -69,49 +74,60 @@ static inline int16_t float2half(float value) {
   int16_t indA;
   indA = x < thd2 / 2;
   // indB = x > thd2/2;
-  if (indA) {
+  if (indA)
+  {
     e = 0;
     m = 0;
     s = 0;
   }
   // if (indB)
-  else  // float为Nan转为half
+  else // float为Nan转为half
   {
-    union {
+    union
+    {
       float xl;
       unsigned int u32;
     } ou;
     ou.xl = log2(x);
 
-    if (((ou.u32 >> 23) & 0xff) == 0xff)  // float为inf转为half
+    if (((ou.u32 >> 23) & 0xff) == 0xff) // float为inf转为half
     {
       e = maxExp - 1;
       if ((ou.u32 & 0x7fffff) == 0)
         inf_flag = 1;
-      else {
+      else
+      {
         inf_flag = 0;
         s = (ou.u32 >> 31);
       }
-    } else {
+    }
+    else
+    {
       e = biasExp + floor(ou.xl);
     }
 
-    if (e > (maxExp - 1)) printf("[double2uint16]Error: out of e range\n");
+    if (e > (maxExp - 1))
+      printf("[double2uint16]Error: out of e range\n");
   }
   int16_t ind1, ind2;
   ind1 = e <= 0;
   ind2 = e > 0;
-  if (ind1) {
+  if (ind1)
+  {
     e = 0;
     m = round(x * pow(2, (biasExp - 1)) * maxBase);
   }
-  if (ind2) {
-    if (31 == e) {
+  if (ind2)
+  {
+    if (31 == e)
+    {
       if (inf_flag)
         m = 0;
       else
         m = 1;
-    } else {
+    }
+    else
+    {
       double xr;
       xr = x / pow(2, (e - biasExp)) - 1;
       m = round(xr * maxBase);
@@ -123,9 +139,11 @@ static inline int16_t float2half(float value) {
 }
 
 static inline float intersection_area(const FaceDetectBox &a,
-                                      const FaceDetectBox &b) {
+                                      const FaceDetectBox &b)
+{
   if (a.xmin > b.xmax || a.xmax < b.xmin || a.ymin > b.ymax ||
-      a.ymax < b.ymin) {
+      a.ymax < b.ymin)
+  {
     // no intersection
     return 0.f;
   }
@@ -137,17 +155,22 @@ static inline float intersection_area(const FaceDetectBox &a,
 }
 
 static inline void qsort_descent_inplace(std::vector<FaceDetectBox> &datas,
-                                         int left, int right) {
+                                         int left, int right)
+{
   int i = left;
   int j = right;
   float p = datas[(left + right) / 2].score;
 
-  while (i <= j) {
-    while (datas[i].score > p) i++;
+  while (i <= j)
+  {
+    while (datas[i].score > p)
+      i++;
 
-    while (datas[j].score < p) j--;
+    while (datas[j].score < p)
+      j--;
 
-    if (i <= j) {
+    if (i <= j)
+    {
       // swap
       std::swap(datas[i], datas[j]);
 
@@ -156,29 +179,36 @@ static inline void qsort_descent_inplace(std::vector<FaceDetectBox> &datas,
     }
   }
 
-  if (left < j) qsort_descent_inplace(datas, left, j);
+  if (left < j)
+    qsort_descent_inplace(datas, left, j);
 
-  if (i < right) qsort_descent_inplace(datas, i, right);
+  if (i < right)
+    qsort_descent_inplace(datas, i, right);
 }
 
-static void qsort_descent_inplace(std::vector<FaceDetectBox> &datas) {
-  if (datas.empty()) return;
+static void qsort_descent_inplace(std::vector<FaceDetectBox> &datas)
+{
+  if (datas.empty())
+    return;
 
   qsort_descent_inplace(datas, 0, static_cast<int>(datas.size() - 1));
 }
 
 static void nms_sorted_bboxes(const std::vector<FaceDetectBox> &bboxes,
                               std::vector<size_t> &picked,
-                              float nms_threshold) {
+                              float nms_threshold)
+{
   picked.clear();
 
   const size_t n = bboxes.size();
 
-  for (size_t i = 0; i < n; i++) {
+  for (size_t i = 0; i < n; i++)
+  {
     const FaceDetectBox &a = bboxes[i];
 
     int keep = 1;
-    for (int j = 0; j < (int)picked.size(); j++) {
+    for (int j = 0; j < (int)picked.size(); j++)
+    {
       const FaceDetectBox &b = bboxes[picked[j]];
 
       // intersection over union
@@ -186,10 +216,12 @@ static void nms_sorted_bboxes(const std::vector<FaceDetectBox> &bboxes,
       float union_area = a.area + b.area - inter_area;
       // LOG_PLUGIN_E("union_area: %.2f   %.2f\n", union_area, inter_area);
       //             float IoU = inter_area / union_area
-      if (inter_area / union_area > nms_threshold) keep = 0;
+      if (inter_area / union_area > nms_threshold)
+        keep = 0;
     }
 
-    if (keep) picked.push_back(i);
+    if (keep)
+      picked.push_back(i);
   }
 }
 
@@ -198,15 +230,20 @@ static void generate_proposals(int feat_stride, const int16_t *score_blob,
                                const int16_t *landmark_blob,
                                int16_t prob_threshold,
                                std::vector<FaceDetectBox> &faceobjects, int w,
-                               int h) {
-  for (int i = 0; i < h; i++) {
-    for (int j = 0; j < w; j++) {
-      for (int q = 0; q < default_SCRFD_config.num_anchor; q++) {
+                               int h)
+{
+  for (int i = 0; i < h; i++)
+  {
+    for (int j = 0; j < w; j++)
+    {
+      for (int q = 0; q < default_SCRFD_config.num_anchor; q++)
+      {
         int index = i * w * default_SCRFD_config.num_anchor +
                     j * default_SCRFD_config.num_anchor + q;
         const int16_t score = score_blob[index];
 
-        if (score >= prob_threshold) {
+        if (score >= prob_threshold)
+        {
           float cx = j * feat_stride;
           float cy = i * feat_stride;
 
@@ -257,7 +294,8 @@ void decode_tensor(std::vector<FaceDetectBox> &dets, const int feat_stride,
                    const int16_t *score_tensor, const int16_t *bbox_tensor,
                    const int16_t *landmark_tensor, int16_t obj_thresh,
                    const FacePostProcessInfo_t *post_info, int grid_h,
-                   int grid_w, const int layer_id) {
+                   int grid_w, const int layer_id)
+{
   std::vector<FaceDetectBox> strideObjs;
   generate_proposals(feat_stride, score_tensor, bbox_tensor, landmark_tensor,
                      obj_thresh, strideObjs, grid_w, grid_h);
@@ -281,18 +319,21 @@ void decode_tensor(std::vector<FaceDetectBox> &dets, const int feat_stride,
  * @return
  */
 
-int lynFacePostProcess(FacePostProcessInfo_t *post_info) {
+int lynFacePostProcess(FacePostProcessInfo_t *post_info)
+{
   int16_t *output_tensor = nullptr;
   FaceDetectInfo *detectInfo = nullptr;
 #ifdef LYNXI_PLUGIN
   output_tensor = (int16_t *)lynPluginGetVirtAddr(post_info->output_tensor);
-  if (output_tensor == nullptr) {
+  if (output_tensor == nullptr)
+  {
     LOG_PLUGIN_E("get output tensor addr error\n");
     return -1;
   }
 
   detectInfo = (FaceDetectInfo *)lynPluginGetVirtAddr(post_info->detectInfo);
-  if (detectInfo == nullptr) {
+  if (detectInfo == nullptr)
+  {
     LOG_PLUGIN_E("get detectInfo addr error\n");
     return -1;
   }
@@ -347,9 +388,12 @@ int lynFacePostProcess(FacePostProcessInfo_t *post_info) {
       layer1_grid_h * layer1_grid_w * default_SCRFD_config.num_anchor * 10;
 
   float resize_scale;
-  if (post_info->ori_height > post_info->ori_width) {
+  if (post_info->ori_height > post_info->ori_width)
+  {
     resize_scale = (float)post_info->height / post_info->ori_height;
-  } else {
+  }
+  else
+  {
     resize_scale = (float)post_info->width / post_info->ori_width;
   }
 
@@ -381,7 +425,8 @@ int lynFacePostProcess(FacePostProcessInfo_t *post_info) {
 
   detectInfo->boxesNum = std::min((int)picked.size(), BOX_MAX_NUM);
 
-  for (int i = 0; i < detectInfo->boxesNum; i++) {
+  for (int i = 0; i < detectInfo->boxesNum; i++)
+  {
     int index = picked[i];
 
     // clip to image size
@@ -400,12 +445,20 @@ int lynFacePostProcess(FacePostProcessInfo_t *post_info) {
     detectInfo->boxes[i].xmax = x1 / resize_scale;
     detectInfo->boxes[i].ymax = y1 / resize_scale;
 
+    if (static_cast<int>(detectInfo->boxes[i].xmax) > post_info->ori_width - 1)
+      detectInfo->boxes[i].xmax = post_info->ori_width - 1;
+    if (static_cast<int>(detectInfo->boxes[i].xmin) < 0)
+      detectInfo->boxes[i].xmin = 0;
+    if (static_cast<int>(detectInfo->boxes[i].ymax) > post_info->ori_height - 1)
+      detectInfo->boxes[i].ymax = post_info->ori_height - 1;
+    if (static_cast<int>(detectInfo->boxes[i].ymin) < 0)
+      detectInfo->boxes[i].ymin = 0;
+
     int num = sizeof(dets[index].landmark) / sizeof(float) / 2;
-    for (int j = 0; j < num; j++) {
-        detectInfo->boxes[i].landmark[2 * j + 0]
-            = dets[index].landmark[2 * j + 0] / resize_scale;
-        detectInfo->boxes[i].landmark[2 * j + 1]
-            = dets[index].landmark[2 * j + 1] / resize_scale;
+    for (int j = 0; j < num; j++)
+    {
+      detectInfo->boxes[i].landmark[2 * j + 0] = dets[index].landmark[2 * j + 0] / resize_scale;
+      detectInfo->boxes[i].landmark[2 * j + 1] = dets[index].landmark[2 * j + 1] / resize_scale;
     }
 
     detectInfo->boxes[i].score = dets[index].score;

@@ -4,7 +4,7 @@
             "devicesID": 0,
             "channels": [
                 {
-                    "input": "../data/humans_5x.mp4",
+                    "input": "../data/face_recognition_with_video_sample/humans_5x.mp4",
                     "output": "../data/",
                     "channel": 1,
                     "faceDetectModelPath": "../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0",
@@ -16,6 +16,6 @@
     ],
     "showType": 0,
     "printStats": 0,
-    "faceLibConfig": "../data/face_config.json",
+    "faceLibConfig": "../data/face_recognition_with_video_sample/face_config.json",
     "argOsdPluginPath": "../common/plugin/osd/lib/libOsdPlugin.so"
 }

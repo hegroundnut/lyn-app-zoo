@@ -37,22 +37,18 @@ mkdir build && cd build && cmake .. && make
 在bin目录下运行
 
 ```bash
-Usage: fetchIpeData [params] inputPath outputPath
+./fetchIpeData [OPTIONS]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -d, --device_id (value:0)
-                lynxi device id
-        -s, --saveType (value:1)
-                0 not save; 1 save.
 
-        inputPath
-                input file path
-        outputPath (value:../data/)
-                output path.
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -i TEXT REQUIRED            input file path 
+  -o TEXT [../data/]          output file path 
+  -d UINT [0]                 lynxi device id 
+  -s UINT [1]                 0 not save; 1 save.
 
 cd bin/
-./fetchIpeData -d=0 -s=1 ../data/out_3840x2160.yuv ../data
+./fetchIpeData -i ../data/fetch_ipe_data/out_3840x2160.yuv -o ../data -d 0 -s 1
 ```
 
 ## 3. 测试结果

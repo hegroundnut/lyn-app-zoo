@@ -2,11 +2,13 @@
 
 ## 目录
 
-* [1. 程序编译](#1-程序编译)
-    * [1.1 整体编译](#11-整体编译)
-    * [1.2 单示例编译](#12-单示例编译)
-* [2. 运行](#2-运行)
-* [3. 测试结果](#3-测试结果)
+- [C++示例](#c示例)
+  - [目录](#目录)
+  - [1. 程序编译](#1-程序编译)
+    - [1.1 整体编译](#11-整体编译)
+    - [1.2 单示例编译](#12-单示例编译)
+  - [2. 运行](#2-运行)
+  - [3. 测试结果](#3-测试结果)
 
 ## 1. 程序编译
 ### 1.1 整体编译
@@ -29,36 +31,40 @@ mkdir build && cd build && cmake .. && make
 2 在bin目录下运行（retinaface模型）
 ```bash
 cd bin/
-./retinaface_face_detection_with_video_sample -i=../data/MOT16-09.mp4 -c=1
+./retinaface_face_detection_with_video_sample -i ../data/retinaface_face_detection_with_video_sample/humans_5x.mp4 -c 1
 
 或者使用以下命令：
 
-./retinaface_face_detection_with_video_sample --json_config=../data/retinaface_face_detection_config.json
---json_config 为运行程序的配置文件，设置了该参数之后，其它参数将被忽略。建议input为在线流时，使用此方式运行本sample。
+./retinaface_face_detection_with_video_sample -j ../data/retinaface_face_detection_with_video_sample/retinaface_face_detection_config.json
+-j,--json_config 为运行程序的配置文件，设置了该参数之后，其它参数将被忽略。建议input_video为在线流时，使用此方式运行本sample。
 
 参数说明:
-Usage: retinaface_face_detection_with_video_sample [params]
+./retinaface_face_detection_with_video_sample [OPTIONS]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -c, --channel_count (value:1)
-                channel count
-        -d, --device_id (value:0)
-                test device number which can be 0~N-1 (N is device count). eg.:0,1,2
-        --face_detect_model, --m1 (value:../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0)
-                face detect model path
-        --face_detect_post_plugin (value:../common/plugin/postprocess/cross_compiled_lib/libRetinafacePostPlugin.so)
-                face detect post process plugin path
-        -i, --input_video (value:../data/MOT16-09.mp4)
-                input MP4 video file path
-        --json_config
-                json config path(eg: ../data/retinaface_face_detection_config.json).If set this param, other params will be ignored
-        --osd_plugin (value:../common/plugin/osd/lib/libOsdPlugin.so)
-                osd plugin path
-        --print_stats (value:0)
-                0: print frame rate only, 1: print more info
-        --show_type (value:1)
-                0: show test file directly, 1: save test result to be a file, 2: only save apu + postProcess
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -i,     --input_video TEXT [../data/retinaface_face_detection_with_video_sample/humans_5x.mp4]  
+                              input MP4 video file path 
+  -d,     --device_id TEXT [0]  
+                              test device number which can be 0~N-1 (N is device count). 
+                              eg.:0,1,2 
+  -c,     --channel_count UINT [1]  
+                              channel count 
+  -m,     --face_detect_model TEXT [../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0]  
+                              face detect model path 
+  -p,     --face_detect_post_plugin TEXT [../common/plugin/postprocess/cross_compiled_lib/libRetinafacePostPlugin.so]  
+                              face detect post process plugin path 
+  -o,     --osd_plugin TEXT [../common/plugin/osd/lib/libOsdPlugin.so]  
+                              osd plugin path 
+  -s,     --show_type INT [1]  
+                              0: show test file directly, 1: save test result to be a file, 2: 
+                              only save apu + postProcess 
+          --print_stats INT [0]  
+                              0: print frame rate only, 1: print more info 
+  -j,     --json_config TEXT  json config path(eg: 
+                              ../data/retinaface_face_detection_with_video_sample/retinaface_face_detection_config.json.If set this param, 
+                              other params will be ignored 
 ```
 
 该示例加载了retinaface模型后处理插件(face_detect_post_plugin,[详细介绍](../../../common/plugin/postprocess/face/retinaface_plugin.cpp))和osd插件(osd_plugin,[详细介绍](../../../common/plugin/osd))。

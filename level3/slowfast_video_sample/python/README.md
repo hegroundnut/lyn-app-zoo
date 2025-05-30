@@ -22,8 +22,8 @@ pip install /usr/local/lynxi/sdk/pysdk/whl/pylynchipsdk-1.17.1-py39-none-linux_x
 ### 2.1 参数说明
 
 ```bash
-usage: main.py [-h] [-i INPUT_VIDEO] [-d DEVICE_ID] [-c CHANNEL_NUM] [-m1 DETECT_MODEL] [--detect_post_plugin DETECT_POST_PLUGIN] [-m2 SLOWFAST_MODEL] [--osd_plugin OSD_PLUGIN]
-               [-s SHOW_TYPE] [--config_file CONFIG_FILE]
+usage: main.py [-h] [-i INPUT_VIDEO] [-d DEVICE_ID] [-c CHANNEL_NUM] [-m1 DETECT_MODEL] [-p --detect_post_plugin DETECT_POST_PLUGIN] [-m2 SLOWFAST_MODEL] [-o --osd_plugin OSD_PLUGIN]
+               [-s SHOW_TYPE]
 
 参数帮助信息
 
@@ -37,22 +37,20 @@ optional arguments:
                         channel count
   -m1 DETECT_MODEL, --detect_model DETECT_MODEL
                         detect model path
-  --detect_post_plugin DETECT_POST_PLUGIN
+  -p --detect_post_plugin DETECT_POST_PLUGIN
                         detect post process plugin path
   -m2 SLOWFAST_MODEL, --slowfast_model SLOWFAST_MODEL
                         fslowfast model path
-  --osd_plugin OSD_PLUGIN
+  -o--osd_plugin OSD_PLUGIN
                         osd plugin path
   -s SHOW_TYPE, --show_type SHOW_TYPE
                         0: show test file directly, 1: save test result to be a file, 2: only save apu + postProcess
-  --config_file CONFIG_FILE
-                        json config path(eg: ../../../data/config.json). If set this param, other params will be ignored
 ```
 
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -i=../../../data/MOT16-09.mp4 -d=0 -m1=../../../model/yolov8s-pose_b1_h480_w640_c3_iuint8_ofloat16_0000/Net_0 --detect_post_plugin=../../../common/plugin/postprocess/cross_compiled_lib/libYolov8PosePostPlugin.so -m2=../../../model/model_slowfast_455256_pre_12100414/Net_0 --osd_plugin=../../../common/plugin/osd/lib/libOsdPlugin.so -s=1
+python3 main.py -i ../../../data/slowfast_video_sample/MOT16-09.mp4 -d 0 -m1 ../../../model/yolov8s-pose_b1_h480_w640_c3_iuint8_ofloat16_0000/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov8PosePostPlugin.so -m2 ../../../model/model_slowfast_455256_pre_12100414/Net_0 -o ../../../common/plugin/osd/lib/libOsdPlugin.so -s 1
 ```
 
 ## 3. 测试结果

@@ -48,7 +48,7 @@ def main():
         "input_image",
         metavar="input_image",
         type=str,
-        default="../../../data/test1.jpeg",
+        default="../../../data/yolov8_segment_with_image_sample/test.jpeg",
         help="input jpeg file path",
     )
     parser.add_argument(

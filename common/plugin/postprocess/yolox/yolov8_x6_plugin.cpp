@@ -29,7 +29,7 @@ enum class ModelType { Normal, X6 };
 
 #define CLASS_NUM 2  // 80 //标准 yolov5 的分类为80，后处理在APU内部对应分类为2
 
-static Yolo8Config default_yolo8_config = {
+static const Yolo8Config default_yolo8_config = {
     {8, 16, 32},
     {{{10, 13}, {16, 30}, {33, 23}},
      {{30, 61}, {62, 45}, {59, 119}},
@@ -159,18 +159,18 @@ void yolo8Nms(std::vector<Detection>& input, float iou_threshold, int top_k,
 const int sig[2] = {1, -1};
 const float result = 5.96046e-08;
 
-void tensorpostProcess(void* tensor, YoloxPostProcessInfo_t* post_info,
+void tensorpostProcess(const Yolo8Config &yolo8_config, void* tensor, YoloxPostProcessInfo_t* post_info,
                        int layer, std::vector<Detection>& dets,
                        ModelType modelType) {
   // auto *data = reinterpret_cast<uint16_t *>(tensor);
   void* data = tensor;
-  int stride = default_yolo8_config.strides[layer];
+  int stride = yolo8_config.strides[layer];
   int num_pred = post_info->class_num + 4;
 
   std::vector<int16_t> class_pred(post_info->class_num, 0);
 
   // std::vector<std::pair<double, double>>& anchors =
-  //     default_yolo8_config.anchors_table[layer];
+  //     yolo8_config.anchors_table[layer];
   double h_ratio = post_info->height * 1.0 / post_info->ori_height;
   double w_ratio = post_info->width * 1.0 / post_info->ori_width;
   double resize_ratio = std::min(w_ratio, h_ratio);
@@ -258,14 +258,14 @@ void tensorpostProcess(void* tensor, YoloxPostProcessInfo_t* post_info,
         ymax_org = std::min(ymax_org, post_info->ori_height - 1.0);
 
         Bbox bbox(xmin_org, ymin_org, xmax_org, ymax_org);
-        int classNameSize = default_yolo8_config.class_names.size();
+        int classNameSize = yolo8_config.class_names.size();
         if (id > classNameSize || id < 0) {
           // LOG_PLUGIN_E("ERROR!!! id: %d\n", id);
           continue;
         }
         dets.push_back(
             Detection((int)id, confidence, bbox,
-                      default_yolo8_config.class_names[(int)id].c_str()));
+                      yolo8_config.class_names[(int)id].c_str()));
       }
       data = (int16_t*)data + num_pred * 1;
     }
@@ -291,29 +291,31 @@ int lynYoloxPostProcess(YoloxPostProcessInfo_t* post_info) {
   output_tensor = (int16_t*)post_info->output_tensor;
   boxesInfo = post_info->boxesInfo;
 #endif
+
+  Yolo8Config yolo8_config = default_yolo8_config;
   generateClassNameAndNum(post_info->labelList,
-                          default_yolo8_config.class_names,
-                          default_yolo8_config.class_num);
+                          yolo8_config.class_names,
+                          yolo8_config.class_num);
 
   ModelType modelType = ModelType::X6;
   void* tensor0 = NULL;
   tensor0 = output_tensor;
   void* tensor1 = NULL;
-  int grid_width1 = post_info->width / default_yolo8_config.strides[0];
-  int grid_height1 = post_info->height / default_yolo8_config.strides[0];
+  int grid_width1 = post_info->width / yolo8_config.strides[0];
+  int grid_height1 = post_info->height / yolo8_config.strides[0];
   tensor1 = (int16_t*)tensor0 +
             1 * 1 * grid_width1 * grid_height1 * (post_info->class_num + 4);
   void* tensor2 = NULL;
-  int grid_width2 = post_info->width / default_yolo8_config.strides[1];
-  int grid_height2 = post_info->height / default_yolo8_config.strides[1];
+  int grid_width2 = post_info->width / yolo8_config.strides[1];
+  int grid_height2 = post_info->height / yolo8_config.strides[1];
   tensor2 = (int16_t*)tensor1 +
             1 * 1 * grid_width2 * grid_height2 * (post_info->class_num + 4);
   std::vector<Detection> dets;
   std::vector<Detection> det_restuls;
   // size_t i = 0;
-  tensorpostProcess(tensor0, post_info, 0, dets, modelType);
-  tensorpostProcess(tensor1, post_info, 1, dets, modelType);
-  tensorpostProcess(tensor2, post_info, 2, dets, modelType);
+  tensorpostProcess(yolo8_config, tensor0, post_info, 0, dets, modelType);
+  tensorpostProcess(yolo8_config, tensor1, post_info, 1, dets, modelType);
+  tensorpostProcess(yolo8_config, tensor2, post_info, 2, dets, modelType);
   yolo8Nms(dets, post_info->nms_threshold, post_info->nms_top_k, det_restuls,
            false);
 

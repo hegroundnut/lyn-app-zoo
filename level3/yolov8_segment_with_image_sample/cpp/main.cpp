@@ -22,71 +22,68 @@
 #include "imageDecoder.h"
 #include "imageEncoder.h"
 #include "ipeParamYolov8.h"
-#include "opencv2/opencv.hpp"
 #include "opencvWindow.hpp"
 #include "osdPlugin.h"
 #include "segment_post_process.h"
 #include "util.hpp"
+#include "CLI/CLI11.hpp"
 
 using namespace std;
 
 using SEGMENT_POST_FUNC = int (*)(SegmentPostProcessInfo_t *);
 
-int main(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_image | ../data/test.jpeg | input jpeg file path}"
-      "{@output_image | ../output.jpeg | output jpeg file path}"
-      "{@device_id | 0 | lynxi device id}"
-      "{post_plugin | ../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so "
-      "| yolov8 post process plugin path}"
-      "{yolov8_model m | "
-      "../model/yolov8s-seg_b1_h640_w640_c3_iuint8_ofloat32_0000/Net_0 | "
-      "yolov8 model path}"
-      "{osd_plugin | ../common/plugin/osd-opencv/lib/libOsdPlugin.so | osd plugin "
-      "path}"
-      "{help h ? |  | print help information.}";
+int main(int argc, char *argv[])
+{
+  CLI::App app;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  string inputFile;
+  string outputFile;
+  int deviceId;
+  string postPlugin;
+  string yolov8Model;
+  string osdPlugin;
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    return 0;
-  }
+  app.add_option("input_image", inputFile, "input jpeg file path")
+      ->default_val("../data/yolov8_segment_with_image_sample/test.jpeg");
+  app.add_option("output_image", outputFile, "output jpeg file path")
+      ->default_val("../output.jpeg");
+  app.add_option("device_id", deviceId, "lynxi device id")
+      ->default_val(0);
+  app.add_option("-m,--yolov8_model", yolov8Model, "yolov8 model path")
+      ->default_val("../model/yolov8s-seg_b1_h640_w640_c3_iuint8_ofloat32_0000/Net_0");
+  app.add_option("-p,--post_plugin", postPlugin, "yolov8 post process plugin path")
+      ->default_val("../common/plugin/postprocess/lib/libYolov8SegmentPostPlugin.so");
+  app.add_option("-o,--osd_plugin", osdPlugin, "osd process plugin path")
+      ->default_val("../common/plugin/osd-opencv/lib/libOsdPlugin.so");
 
-  string inputFile = parser.get<string>(0);
-  string outputFile = parser.get<string>(1);
-  int deviceId = parser.get<int>(2);
-  string postPlugin = parser.get<string>("post_plugin");
-  string yolov8Model = parser.get<string>("yolov8_model");
-  string osdPlugin = parser.get<string>("osd_plugin");
+  CLI11_PARSE(app, argc, argv);
 
-  if (!parser.check()) {
-    parser.printErrors();
-    return 0;
-  }
-
-  if (!IsFileExist(inputFile)) {
+  if (!IsFileExist(inputFile))
+  {
     cout << "error : input jpeg file is not exsit." << endl;
     return 0;
   }
 
-  if (!IsValidDevice(deviceId)) {
+  if (!IsValidDevice(deviceId))
+  {
     cout << "error : device id is invalid." << endl;
     return 0;
   }
 
-  if (!IsFileExist(postPlugin)) {
+  if (!IsFileExist(postPlugin))
+  {
     cout << "error : yolov8 post process plugin is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(yolov8Model)) {
+  if (!IsFileExist(yolov8Model))
+  {
     cout << "error : yolov8 model is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(osdPlugin)) {
+  if (!IsFileExist(osdPlugin))
+  {
     cout << "error : osd plugin is not exsit." << endl;
     return 0;
   }
@@ -148,13 +145,15 @@ int main(int argc, char *argv[]) {
   // 后处理
   {
     void *handle = dlopen(postPlugin.c_str(), RTLD_NOW | RTLD_GLOBAL);
-    if (handle == nullptr) {
+    if (handle == nullptr)
+    {
       cout << "error : post plugin load fail. error:" << dlerror() << endl;
       return 0;
     }
     SEGMENT_POST_FUNC segmentPostFunc =
         (SEGMENT_POST_FUNC)dlsym(handle, "lynSegmentPostProcess");
-    if (segmentPostFunc == nullptr) {
+    if (segmentPostFunc == nullptr)
+    {
       cout << "error : post plugin has no lynSegmentPostProcess function."
            << endl;
       dlclose(handle);
@@ -174,8 +173,9 @@ int main(int argc, char *argv[]) {
     segmentPostFunc(&post_info);
     CHECK_ERR(lynMemcpy(pDevBoxesInfo, post_info.boxesInfo, sizeof(lynSegBoxesInfo),
                         ClientToServer));
-    
-    if (post_info.boxesInfo->maskDataLen > 0) {
+
+    if (post_info.boxesInfo->maskDataLen > 0)
+    {
       CHECK_ERR(lynMalloc((void **)&devMaskData, post_info.boxesInfo->maskDataLen));
       CHECK_ERR(lynMemcpy(devMaskData, post_info.boxesInfo->maskData, post_info.boxesInfo->maskDataLen, ClientToServer));
       delete[] post_info.boxesInfo->maskData;
@@ -185,7 +185,7 @@ int main(int argc, char *argv[]) {
     delete[] pHostApuOutData;
     dlclose(handle);
   }
-  
+
   // 9. 加载osd Plugin
   {
     // 画框
@@ -230,7 +230,7 @@ int main(int argc, char *argv[]) {
     ipeNv12.CalcParam(stream, pImgBgr, decodeImg.data);
 
     lynSynchronizeStream(stream);
-    
+
     CHECK_ERR(lynFree(pImgBgr));
     CHECK_ERR(lynFree(pDevBoxesInfo));
     CHECK_ERR(lynPluginUnregister(plugin));
@@ -249,7 +249,8 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynFree(decodeImg.data));
   yolov8ModelInfo.UnLoadModel();
 
-  if (ctx) {
+  if (ctx)
+  {
     CHECK_ERR(lynDestroyContext(ctx));
   }
 

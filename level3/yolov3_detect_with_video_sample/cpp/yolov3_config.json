@@ -4,7 +4,7 @@
             "devicesID": 0,
             "channels": [
                 {
-                    "input": "../data/MOT16-09.mp4",
+                    "input": "../data/yolov3_detect_with_video_sample/MOT16-09.mp4",
                     "output": "../data/",
                     "channel": 1,
                     "modelPath": "../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0",

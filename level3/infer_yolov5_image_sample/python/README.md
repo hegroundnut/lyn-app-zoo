@@ -23,11 +23,11 @@ pip install /usr/local/lynxi/sdk/pysdk/whl/pylynchipsdk-1.17.0-py36-none-linux_x
 
 ```bash
 usage: python3 main.py
-         -i    image path, eg: ../../../data/1.JPEG
+         -i    image path, eg: ../../../data/infer_yolov5_image_sample/test.JPEG
          -p    post plugin path, eg: ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so
          -o    osd plugin path, eg: ../../../common/plugin/osd/lib/libOsdPlugin.so
          -l    label file path, eg: ../../../common/plugin/postprocess/yolox/label/label.v5x7.json
-         -m    model path, eg: ../../../model/yolov5s
+         -m    model path, eg: ../../../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0
          -d    device id, default 0
          -h    show help
          -?    show help
@@ -35,7 +35,7 @@ usage: python3 main.py
 
 ## 3. 测试结果
 ```bash
-python3 main.py -i ../../../data/1.JPEG -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../../../model/yolov5s/Net_0
+python3 main.py -i ../../../data/infer_yolov5_image_sample/test.JPEG -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../../../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0
 ```
 
 正确运行后将识别结果叠加在图片上，并保存到 image path 同级目录的 [image name]_py_result.264 文件。

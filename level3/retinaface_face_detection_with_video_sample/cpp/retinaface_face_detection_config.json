@@ -4,7 +4,7 @@
             "devicesID": 0,
             "channels": [
                 {
-                    "input": "../data/humans_5x.mp4",
+                    "input": "../data/retinaface_face_detection_with_video_sample/humans_5x.mp4",
                     "output": "../data/",
                     "channel": 1,
                     "faceDetectModelPath": "../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0",

@@ -45,7 +45,7 @@ optional arguments:
 
 ```bash
 
-python3 main.py ../../../data/test1.jpeg ./output.jpeg 0
+python3 main.py ../../../data/retinaface_face_detection_with_image_sample/test.jpeg ./output.jpeg 0
 
 ```
 

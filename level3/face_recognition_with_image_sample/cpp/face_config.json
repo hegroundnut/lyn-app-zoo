@@ -1,5 +1,5 @@
 {
-    "features": "../data/features.bin",
+    "features": "../data/face_recognition_with_image_sample/features.bin",
     "names": [
         "1",
         "2",

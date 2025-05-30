@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5.1)
-project(carPlateRecognition)
+project(plate_recognition)
 MESSAGE(${CMAKE_HOST_SYSTEM_PROCESSOR})
 set(CMAKE_CXX_STANDARD 11)
 
@@ -43,4 +43,4 @@ endif(OPENCV_FOUND)
 
 link_libraries(-lLYNCHIPSDKCLIENT -lLYNCHIPSDKCLIENTCOMM -lLYNSMICLIENTCOMM -lpthread -ldl)
 
-add_executable(carPlateRecognition main.cpp)
+add_executable(plate_recognition main.cpp)

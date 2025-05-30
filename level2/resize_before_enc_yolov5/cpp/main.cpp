@@ -233,7 +233,6 @@ bool parseConfigJson(std::vector<lynContext_t *> &contextVec,
 int main(int argc, char *argv[]) {
   // 1. 命令行解析
   if (ArgsParse::yolov5ArgsParser(argc, argv) == false) {
-    std::cout << "parse args error" << std::endl;
     return -1;
   }
 

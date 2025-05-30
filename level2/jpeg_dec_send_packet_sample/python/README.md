@@ -30,7 +30,7 @@ pip install /usr/local/lynxi/sdk/pysdk/whl/pylynchipsdk-1.17.0-py36-none-linux_x
 
 ```bash
 usage: python3 main.py
-         -i    input file, eg: ../../data/jpeg_same_size/ILSVRC2012_val_00050000.JPEG
+         -i    input file, eg: ../../../data/jpeg_dec_send_packet_sample/test.jpeg
          -n    output frame num, default 1,10 eg: num_min,num_max
          -d    device id, default 0
          -c    channel count, default 1
@@ -43,7 +43,7 @@ usage: python3 main.py
 
 ## 3. 测试结果
 ```bash
-python3 main.py -i ./data/ILSVRC2012_val_00050000.JPEG -r 200
+python3 main.py -i ../../../data/jpeg_dec_send_packet_sample/test.jpeg -r 200
 ```
 
 正确运行后，会打印如下信息

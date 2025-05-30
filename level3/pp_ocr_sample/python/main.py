@@ -75,9 +75,8 @@ def return_buffers(callback_data) -> int:
     return 0
 
 
-def read_keys(mkeys_dev):
-    path = "ppocr_keys_v1.txt"
-    with open(path) as f:
+def read_keys(keys_file_path, mkeys_dev):
+    with open(keys_file_path) as f:
         lines = f.readlines()
     mkeys = MKeys()
     mkeys.num = len(lines)
@@ -112,20 +111,21 @@ def main():
         "input_image",
         metavar="input_image",
         type=str,
-        default="../../../data/ocr_sample.jpeg",
+        default="../../../data/pp_ocr_sample/ocr_sample.jpeg",
         help="input jpeg file path",
     )
     parser.add_argument(
         "output_image",
         metavar="output_image",
         type=str,
-        default="../../../data/output_ocr.jpeg",
+        default="../../../data/pp_ocr_sample/output_ocr.jpeg",
         help="output jpeg file path",
     )
     parser.add_argument(
         "device_id", metavar="device_id", type=int, default=0, help="lynxi device id"
     )
     parser.add_argument(
+        "-m1", 
         "--ocr_detect_model",
         metavar="ocr_detect_model",
         type=str,
@@ -133,6 +133,7 @@ def main():
         help="ocr detect model path",
     )
     parser.add_argument(
+        "-p", 
         "--ocr_detect_post_plugin",
         metavar="ocr_detect_post_plugin",
         type=str,
@@ -140,6 +141,7 @@ def main():
         help="ocr detect post process plugin path",
     )
     parser.add_argument(
+        "-m2", 
         "--ocr_recog_model",
         metavar="ocr_recog_model",
         type=str,
@@ -148,6 +150,7 @@ def main():
     )
 
     parser.add_argument(
+        "-m3", 
         "--ocr_cls_model",
         metavar="ocr_cls_model",
         type=str,
@@ -156,11 +159,21 @@ def main():
     )
 
     parser.add_argument(
+        "-o", 
         "--osd_plugin",
         metavar="osd_plugin",
         type=str,
         default="../../../common/plugin/osd/lib/libOsdPlugin.so",
         help="osd plugin path",
+    )
+
+    parser.add_argument(
+        "-k", 
+        "--keys_file_path",
+        metavar="keys_file_path",
+        type=str,
+        default="../../../data/pp_ocr_sample/ppocr_keys_v1.txt",
+        help="ppocr keys file path",
     )
 
     args = parser.parse_args()
@@ -173,6 +186,7 @@ def main():
     ocr_recog_model = args.ocr_recog_model
     ocr_cls_model = args.ocr_cls_model
     osd_plugin_path = args.osd_plugin
+    keys_file_path = args.keys_file_path
 
     if not os.path.exists(input_file):
         raise ("error: input jpeg file does not exist.")
@@ -195,6 +209,9 @@ def main():
     if not os.path.exists(osd_plugin_path):
         raise ("error: osd plugin does not exist.")
 
+    if not os.path.exists(keys_file_path):
+        raise ("error: keys file does not exist.")
+    
     # 2. 创建 context 与 stream
     ctx, ret = sdk.lyn_create_context(device_id)
     error_check(ret, "create context")
@@ -205,7 +222,7 @@ def main():
 
     mkeys_dev, ret = sdk.lyn_malloc(ctypes.sizeof(MKeys))
     common.error_check(ret)
-    read_keys(mkeys_dev)
+    read_keys(keys_file_path, mkeys_dev)
     mkeys_ptr = pythonapi.PyCapsule_GetPointer(mkeys_dev, None)
 
     # 3. 初始化解码图片类
@@ -456,7 +473,7 @@ def main():
         offset += c_crop_info.images[i].w * c_crop_info.images[i].h * 3
 
         error_check(
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 stream,
                 return_buffers,
                 [recog_ipe_buffer_pool, [recog_ipe_buffer]],
@@ -464,7 +481,7 @@ def main():
         )
 
         error_check(
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 stream,
                 return_buffers,
                 [recog_out_buffer_pool, [recog_out_buffer]],
@@ -472,7 +489,7 @@ def main():
         )
 
         error_check(
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 stream,
                 return_buffers,
                 [cls_out_buffer_pool, [cls_out_buffer]],

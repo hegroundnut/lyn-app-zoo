@@ -26,52 +26,36 @@
 #include <string>
 #include <vector>
 #include "util.hpp"
-#include "opencv2/opencv.hpp"
+#include "CLI/CLI11.hpp"
 
-namespace ArgsParse {
+namespace ArgsParse
+{
 
-std::string argJsonPath;
+  std::string argJsonPath;
 
-bool yolov5ArgsParser(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_video | ../data/MOT16-09.mp4 | input MP4 video file path}"
-      "{modelPath m | ../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 | yolov5s model path}"
-      "{postPlugPath p | ../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so | yolov5s post process plugin path}"
-      "{osdPlugPath o | ../common/plugin/osd/lib/libOsdPlugin.so | osd process plugin path}"
-      "{device_id d | 0 | test device number which can be 0~N-1 (N is device count), eg.:0,1,2}"
-      "{channelCount c | 1 | process channel count}"
-      "{showType s | 1 | 0: show test file directly, 1: save test result to be a file}"
-      "{jsonPath j |  | json config path.If set this param, other params will be ignored!}"
-      "{help h ? |  | print help information.}";
+  bool yolov5ArgsParser(int argc, char *argv[])
+  {
+    CLI::App app;
+    std::string argChips;
+    int showType;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+    app.add_option("input_video", argInputFilePath, "input MP4 video file path")->default_val("../data/yolov5_detect_with_image_sample/test.jpeg");
+    app.add_option("-m,--modelPath", argModelPath, "yolov5s model path")->default_val("../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0");
+    app.add_option("-p,--postPlugPath", argPostPluginPath, "yolov5s post process plugin path")->default_val("../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so");
+    app.add_option("-o,--osdPlugPath", argOsdPluginPath, "osd process plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
+    app.add_option("-d,--device_id", argChips, "test device number which can be 0~N-1 (N is device count), eg.:0,1,2")->default_val("0");
+    app.add_option("-c,--channelCount", argChannel, "process channel count")->default_val(1);
+    app.add_option("-s,--showType", showType, "0: show test file directly, 1: save test result to be a file")->default_val(1);
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    exit(0);
+    CLI11_PARSE(app, argc, argv);
+
+    if (!setChips(argChips.c_str(), ','))
+    {
+      return false;
+    }
+
+    setShowType(showType);
+    return true;
   }
 
-  argInputFilePath = parser.get<std::string>(0);
-  std::string argChips = parser.get<std::string>("device_id");
-  argModelPath = parser.get<std::string>("modelPath");
-  argPostPluginPath = parser.get<std::string>("postPlugPath");
-  argOsdPluginPath = parser.get<std::string>("osdPlugPath");
-  argChannel = parser.get<int>("channelCount");
-  int showType = parser.get<int>("showType");
-  argJsonPath = parser.get<std::string>("jsonPath");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
-
-  if (!setChips(argChips.c_str(), ',')) {
-    return false;
-  }
-
-  setShowType(showType);
-  return true;
-}
-
-}  // namespace ArgsParse
+} // namespace ArgsParse

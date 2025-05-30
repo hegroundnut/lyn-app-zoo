@@ -139,26 +139,32 @@ struct Channel {
   void Stop() {
     if (m_videoDecoder) {
       m_videoDecoder->Stop();
-      m_videoDecoder->UnInit();
+
+      // if (m_thread != nullptr) {
+      //   m_thread->join();
+      //   delete m_thread;
+      //   m_thread = nullptr;
+      // }
+
+      // m_videoDecoder->UnInit();
     }
   }
 
   void Close() {
     if (m_videoDecoder) {
       m_videoDecoder->Stop();
-      m_videoDecoder->UnInit();
-    }
 
-    if (m_thread != nullptr) {
-      m_thread->join();
-      delete m_thread;
-      m_thread = nullptr;
-    }
-    if (m_videoDecoder) {
+      if (m_thread != nullptr) {
+        m_thread->join();
+        delete m_thread;
+        m_thread = nullptr;
+      }
+      
+      m_videoDecoder->UnInit();
       delete m_videoDecoder;
       m_videoDecoder = nullptr;
+      delete[] labelList.labels;
     }
-    delete[] labelList.labels;
   }
 
   void putFrame(lynFrame_t *frame) { m_framePool->Push(frame); }
@@ -348,7 +354,7 @@ struct Channel {
           delete callbackData;
           return 0;
         };
-        lynStreamAddAsyncCallback(postStream, callback, callbackData);
+        lynStreamAddCallback(postStream, callback, callbackData);
         // 选择 OnlyApu 时，不进行画框处理
         if (channelInfo.showType != ShowType::OnlyApu) {
           lynDrawBoxAndTextPara para;
@@ -392,7 +398,7 @@ struct Channel {
           showData->pVdecFrame = pFrameTmp;
           // showData->pVdecFramePool = m_framePool;
           showData->frameQueue = &m_queue;
-          lynStreamAddAsyncCallback(postStream, showCallback, showData);
+          lynStreamAddCallback(postStream, showCallback, showData);
         } else if (channelInfo.showType == ShowType::OnlyApu) {
           // 保存推理结果
           RESULT_BOXINFO_T *resultCallback = new RESULT_BOXINFO_T;
@@ -448,5 +454,7 @@ struct Channel {
     m_videoDecoder->Stop();
     m_videoDecoder->UnInit();
     yolov5Info.UnLoadModel();
+
+    std::cout << "Thread " << channelInfo.channelName << " end!" << std::endl;
   }
 };

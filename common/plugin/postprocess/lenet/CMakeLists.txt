@@ -3,7 +3,6 @@ project(lenet_plugin)
 
 add_compile_options(-std=c++11 -O3 -Wall)
 
-set(LIBRARY_OUTPUT_PATH ../../lib)
 # set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
 # set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
 
@@ -13,9 +12,10 @@ set(LIBRARY_OUTPUT_PATH ../../lib)
 if (WITH_CROSS_COMPILE)
     message("cross compile")
     set(CMAKE_CXX_COMPILER "aarch64-linux-gnu-g++")
+    set(LIBRARY_OUTPUT_PATH ../../cross_compiled_lib)
 
     include_directories("/usr/local/lynxi/sdk/include/lyn_api/")
     add_library(LenetPlugin SHARED lenetLib.cpp)
 else()
-    message("not compile osd plugin")
+    message("not compile lenet plugin")
 endif()

@@ -27,50 +27,37 @@
 #include <string>
 #include <vector>
 
-#include "opencv2/opencv.hpp"
 #include "util.hpp"
-#include "opencv2/opencv.hpp"
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
-namespace ArgsParse {
-bool lenetArgsParser(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_video | ../data/Number.mp4 | input MP4 video file path}"
-      "{modelPath m | ../model/lenet/Net_0 | classify model path}"
-      "{postPlugPath p | ../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so | "
-      "classify post process plugin path}"
-      "{device_id d | 0 | test device number which can be 0~N-1 (N is device "
-      "count). eg.:0,1,2}"
-      "{channelCount c | 1 | process channel count}"
-      "{showType s | 1 | 0: show test file directly, 1: save test result to be "
-      "a file.}"
-      "{help h ? |  | print help information.}";
+namespace ArgsParse
+{
+  bool lenetArgsParser(int argc, char *argv[])
+  {
+    std::string argFrameNum;
+    std::string argChannelCount;
+    std::string argChips;
+    int showType;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+    CLI::App app;
+    // 添加选项
+    app.add_option("-i", argInputFilePath, "input MP4 video file path")->default_val("../data/infer_classifywithvideo/Number.mp4");
+    app.add_option("-m", argModelPath, "classify model path")->default_val("../model/lenet/Net_0");
+    app.add_option("-p", argPostPluginPath, "classify post process plugin path")->default_val("../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so");
+    app.add_option("-d", argChips, "test device number which can be 0~N-1 (N is device count). eg.:0,1,2")->default_val("0");
+    app.add_option("-c", argChannel, "process channel count")->default_val(1);
+    app.add_option("-s", showType, "0: show test file directly, 1: save test result to be a file.")->default_val(1);
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    exit(0);
+    // 解析命令行参数
+    CLI11_PARSE(app, argc, argv);
+
+    if (!setChips(argChips.c_str(), ','))
+    {
+      return false;
+    }
+
+    setShowType(showType);
+    return true;
   }
 
-  argInputFilePath = parser.get<std::string>(0);
-  std::string argChips = parser.get<std::string>("device_id");
-  argModelPath = parser.get<std::string>("modelPath");
-  argPostPluginPath = parser.get<std::string>("postPlugPath");
-  argChannel = parser.get<int>("channelCount");
-  int showType = parser.get<int>("showType");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
-
-  if (!setChips(argChips.c_str(), ',')) {
-    return false;
-  }
-
-  setShowType(showType);
-  return true;
-}
-
-}  // namespace ArgsParse
+} // namespace ArgsParse

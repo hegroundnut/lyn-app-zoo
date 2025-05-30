@@ -22,7 +22,7 @@ struct Yolov3Config {
   std::vector<std::string> class_names;
 };
 
-static Yolov3Config default_yolov3_config = {
+static const Yolov3Config default_yolov3_config = {
     3,
     {32, 16, 8},
     {10.f, 13.f, 16.f, 30.f, 33.f, 23.f, 30.f, 61.f, 62.f, 45.f, 59.f, 119.f,
@@ -147,14 +147,14 @@ static int count_n = 0;
 //// tensor 解码，边框回归，输入是 tensor
 /// data的指针及相应配参，输出是检测结果结构体vector
 // [1, 13, 13, 255]
-void decode_tensor_transpose(std::vector<BboxResult> &dets,
+void decode_tensor_transpose(const Yolov3Config &yolov3_config, std::vector<BboxResult> &dets,
                              const int16_t *out_vector, const float *anchors,
                              float obj_thresh, int16_t box_score_threshold,
                              const YoloxPostProcessInfo_t *post_info, int grid_h,
                              int grid_w) {
   int class_num = post_info->class_num;
   int b_chan = 5 + class_num;
-  int nb_chan = default_yolov3_config.num_anchor * b_chan;
+  int nb_chan = yolov3_config.num_anchor * b_chan;
 
   int stride = post_info->height / grid_h;
 
@@ -163,7 +163,7 @@ void decode_tensor_transpose(std::vector<BboxResult> &dets,
       const int16_t *bbox_pred_ptr =
           out_vector + i * grid_w * nb_chan + j * nb_chan;
 
-      for (int na = 0; na < default_yolov3_config.num_anchor; ++na) {
+      for (int na = 0; na < yolov3_config.num_anchor; ++na) {
         const float anchor_w = anchors[2 * na];
         const float anchor_h = anchors[2 * na + 1];
 
@@ -214,7 +214,7 @@ void decode_tensor_transpose(std::vector<BboxResult> &dets,
 
         box.id = class_index;
         box.score = bboxScore;
-        strncpy(box.class_name, default_yolov3_config.class_names[class_index].c_str(), sizeof(box.class_name) - 1);
+        strncpy(box.class_name, yolov3_config.class_names[class_index].c_str(), sizeof(box.class_name) - 1);
         dets.emplace_back(box);
       }
     }
@@ -227,19 +227,19 @@ void decode_tensor_transpose(std::vector<BboxResult> &dets,
 // [:, :, :, 0:2].sigmoid
 // [:, :, :, 2:4].exp
 // [:, :, :, 4:].sigmoid
-void decode_tensor_fast(std::vector<BboxResult> &dets,
+void decode_tensor_fast(const Yolov3Config &yolov3_config, std::vector<BboxResult> &dets,
                         const int16_t *out_vector, const float *anchors,
                         float obj_thresh, int16_t box_score_threshold,
                         const YoloxPostProcessInfo_t *post_info, int grid_h,
                         int grid_w) {
   int class_num = post_info->class_num;
   int b_chan = 5 + class_num;
-  // int nb_chan = default_yolov3_config.num_anchor * b_chan;
+  // int nb_chan = yolov3_config.num_anchor * b_chan;
   int gird_stride = grid_h * grid_w;
 
   int stride = post_info->height / grid_h;
 
-  for (int na = 0; na < default_yolov3_config.num_anchor; ++na) {
+  for (int na = 0; na < yolov3_config.num_anchor; ++na) {
     const float anchor_w = anchors[2 * na];
     const float anchor_h = anchors[2 * na + 1];
 
@@ -289,7 +289,7 @@ void decode_tensor_fast(std::vector<BboxResult> &dets,
 
         box.id = class_index;
         box.score = bboxScore;
-        strncpy(box.class_name, default_yolov3_config.class_names[class_index].c_str(), sizeof(box.class_name) - 1);
+        strncpy(box.class_name, yolov3_config.class_names[class_index].c_str(), sizeof(box.class_name) - 1);
         dets.emplace_back(box);
       }
     }
@@ -317,26 +317,27 @@ int lynYoloxPostProcess(YoloxPostProcessInfo_t *post_info) {
   output_tensor = (int16_t *)post_info->output_tensor;
   boxesInfo = post_info->boxesInfo;
 #endif
+  Yolov3Config yolov3_config = default_yolov3_config;
   generateClassNameAndNum(post_info->labelList,
-                          default_yolov3_config.class_names,
+                          yolov3_config.class_names,
                           post_info->class_num);
 
   int predict_per_grid =
-      (post_info->class_num + 5) * default_yolov3_config.num_anchor;
+      (post_info->class_num + 5) * yolov3_config.num_anchor;
   int16_t *tensor0 = (int16_t *)output_tensor;
-  int layer0_grid_h = post_info->height / default_yolov3_config.strides[0];
-  int layer0_grid_w = post_info->width / default_yolov3_config.strides[0];
-  const float *layer0_anchor = default_yolov3_config.anchorsall + 12;
+  int layer0_grid_h = post_info->height / yolov3_config.strides[0];
+  int layer0_grid_w = post_info->width / yolov3_config.strides[0];
+  const float *layer0_anchor = yolov3_config.anchorsall + 12;
 
   int16_t *tensor1 = tensor0 + layer0_grid_h * layer0_grid_w * predict_per_grid;
-  int layer1_grid_h = post_info->height / default_yolov3_config.strides[1];
-  int layer1_grid_w = post_info->width / default_yolov3_config.strides[1];
-  const float *layer1_anchor = default_yolov3_config.anchorsall + 6;
+  int layer1_grid_h = post_info->height / yolov3_config.strides[1];
+  int layer1_grid_w = post_info->width / yolov3_config.strides[1];
+  const float *layer1_anchor = yolov3_config.anchorsall + 6;
 
   int16_t *tensor2 = tensor1 + layer1_grid_h * layer1_grid_w * predict_per_grid;
-  int layer2_grid_h = post_info->height / default_yolov3_config.strides[2];
-  int layer2_grid_w = post_info->width / default_yolov3_config.strides[2];
-  const float *layer2_anchor = default_yolov3_config.anchorsall;
+  int layer2_grid_h = post_info->height / yolov3_config.strides[2];
+  int layer2_grid_w = post_info->width / yolov3_config.strides[2];
+  const float *layer2_anchor = yolov3_config.anchorsall;
 
   int w_pad;
   int h_pad;
@@ -359,17 +360,17 @@ int lynYoloxPostProcess(YoloxPostProcessInfo_t *post_info) {
 
   // 对应输出维度为[1, 3, 13*13, 85]
   // stride 32
-  decode_tensor_fast(dets, tensor0, layer0_anchor, post_info->score_threshold,
+  decode_tensor_fast(yolov3_config, dets, tensor0, layer0_anchor, post_info->score_threshold,
                      box_score_threshold, post_info, layer0_grid_h,
                      layer0_grid_w);
 
   // stride 16
-  decode_tensor_fast(dets, tensor1, layer1_anchor, post_info->score_threshold,
+  decode_tensor_fast(yolov3_config, dets, tensor1, layer1_anchor, post_info->score_threshold,
                      box_score_threshold, post_info, layer1_grid_h,
                      layer1_grid_w);
 
   // stride 8
-  decode_tensor_fast(dets, tensor2, layer2_anchor, post_info->score_threshold,
+  decode_tensor_fast(yolov3_config, dets, tensor2, layer2_anchor, post_info->score_threshold,
                      box_score_threshold, post_info, layer2_grid_h,
                      layer2_grid_w);
 

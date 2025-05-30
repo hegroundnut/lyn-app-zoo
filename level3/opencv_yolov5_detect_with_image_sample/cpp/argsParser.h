@@ -1,7 +1,7 @@
 /**
  * @file argsParser.h
  * @author SDK_TEAM
- * @brief
+ * @brief 命令行参数解析示例
  * @version 0.1
  * @date 2022-10-26
  *
@@ -16,58 +16,39 @@
  */
 #pragma once
 
-#include <lyn_api.h>
-#include <stdlib.h>
-#include <algorithm>
-#include <chrono>
-#include <iomanip>
 #include <iostream>
-#include <sstream>
 #include <string>
-#include <vector>
+#include "CLI/CLI11.hpp"
 #include "util.hpp"
-#include "opencv2/opencv.hpp"
 
-namespace ArgsParse {
+namespace ArgsParse
+{
 
-bool yolov5ArgsParser(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@inputFile | ../data/test1.jpeg | input image file path}"
-      "{modelPath m | ../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 | yolov5s model path}"
-      "{postPlugPath p | ../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so | yolov5s post process plugin path}"
-      "{osdPlugPath o | ../common/plugin/osd/lib/libOsdPlugin.so | osd process plugin path}"
-      "{device_id d | 0 | lynxi device id}"
-      "{channelCount c | 1 | process channel count}"
-      "{showType s | 1 | 0: show test file directly, 1: save test result to be a file, 2: only apu + postProcess.}"
-      "{help h ? |  | print help information.}";
+  bool yolov5ArgsParser(int argc, char *argv[])
+  {
+    CLI::App app;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+    std::string argChips;
+    int showType = 1;
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    exit(0);
+    app.add_option("inputFile", argInputFilePath, "input image file path")->default_val("../data/opencv_yolov5_detect_with_image_sample/test.JPEG");
+    app.add_option("-m,--modelPath", argModelPath, "yolov5s model path")->default_val("../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0");
+    app.add_option("-p,--postPlugPath", argPostPluginPath, "yolov5s post process plugin path")->default_val("../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so");
+    app.add_option("-o,--osdPlugPath", argOsdPluginPath, "osd process plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
+    app.add_option("-d,--device_id", argChips, "test device number which can be 0~N-1 (N is device count), eg.:0,1,2")->default_val("0");
+    app.add_option("-c,--channelCount", argChannel, "process channel count")->default_val(1);
+    app.add_option("-s,--showType", showType, "0: show test file directly, 1: save test result to be a file")->default_val(1);
+
+    CLI11_PARSE(app, argc, argv);
+
+    // 在这里可以添加参数验证逻辑
+    if (!setChips(argChips.c_str(), ','))
+    {
+      return false;
+    }
+
+    setShowType(showType);
+    return true;
   }
 
-  argInputFilePath = parser.get<std::string>(0);
-  std::string argChips = parser.get<std::string>("device_id");
-  argModelPath = parser.get<std::string>("modelPath");
-  argPostPluginPath = parser.get<std::string>("postPlugPath");
-  argOsdPluginPath = parser.get<std::string>("osdPlugPath");
-  argChannel = parser.get<int>("channelCount");
-  int showType = parser.get<int>("showType");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
-
-  if (!setChips(argChips.c_str(), ',')) {
-    return false;
-  }
-
-  setShowType(showType);
-  return true;
-}
-
-}  // namespace ArgsParse
+} // namespace ArgsParse

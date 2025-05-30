@@ -32,6 +32,7 @@
 #include "opencv2/opencv.hpp"
 #include "stdlib.h"
 #include "util.hpp"
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
 using namespace std;
 
@@ -42,9 +43,9 @@ const uint8_t outBufNum = 5;
 std::map<std::string, int> mpCount;
 std::map<std::string, std::chrono::_V2::system_clock::time_point> mpStart;
 std::map<std::string, std::chrono::_V2::system_clock::time_point> mpEnd;
-bool isTest;
 
-struct ChannelInfo {
+struct ChannelInfo
+{
   std::string outputPath;
   std::string channelName;
   int deviceID;
@@ -55,7 +56,8 @@ struct ChannelInfo {
 /**
  * @brief 输入参数数据结构
  */
-typedef struct videoEncodeParam_t {
+typedef struct videoEncodeParam_t
+{
   std::string strInputPath = "";
   std::string strOutputPath = "";
   uint32_t width = 0;
@@ -66,7 +68,8 @@ typedef struct videoEncodeParam_t {
 /**
  * @brief 发送指令回调数据结构
  */
-typedef struct sendCbData {
+typedef struct sendCbData
+{
   std::shared_ptr<BufferPool> pQueue = nullptr;
   void *data = nullptr;
   uint8_t *localData = nullptr;
@@ -75,13 +78,16 @@ typedef struct sendCbData {
 /**
  * @brief 发送指令回调函数
  */
-lynError_t SendFrameCallback(void *userData) {
+lynError_t SendFrameCallback(void *userData)
+{
   sendCbData *pData = (sendCbData *)userData;
-  if (pData->data) {
+  if (pData->data)
+  {
     pData->pQueue->Push(pData->data);
   }
   // 执行此回调的时候，localData已用完，释放内存
-  if (pData->localData) {
+  if (pData->localData)
+  {
     free(pData->localData);
   }
 
@@ -92,7 +98,8 @@ lynError_t SendFrameCallback(void *userData) {
 /**
  * @brief 接收指令回调数据结构
  */
-typedef struct recvCbData {
+typedef struct recvCbData
+{
   std::shared_ptr<BufferPool> pQueue;
   lynPacket_t packet;
   FILE *packetWriteFile;
@@ -106,11 +113,13 @@ typedef struct recvCbData {
  * @param[in] fileName 输出文件路径
  * @return int
  */
-lynError_t WriteOutputPktToFile(const lynCodecBuf_t *packet, FILE *f) {
+lynError_t WriteOutputPktToFile(const lynCodecBuf_t *packet, FILE *f)
+{
   // 获取输出pkt数据长度
   uint32_t data_size = 0;
   lynError_t ret = lynEncGetRemotePacketValidSize(packet, &data_size);
-  if (ret != 0) {
+  if (ret != 0)
+  {
     loge("lynEncGetRemotePacketValidSize error: %d", ret);
     return ret;
   }
@@ -118,7 +127,8 @@ lynError_t WriteOutputPktToFile(const lynCodecBuf_t *packet, FILE *f) {
   void *data = malloc(data_size);
   // 将pkt数据从device侧拷回
   ret = lynMemcpy(data, packet->data, data_size, ServerToClient);
-  if (ret != 0) {
+  if (ret != 0)
+  {
     loge("lynMemcpy data_size error: %d", ret);
     free(data);
     return ret;
@@ -133,16 +143,19 @@ lynError_t WriteOutputPktToFile(const lynCodecBuf_t *packet, FILE *f) {
 /**
  * @brief 接收指令回调函数
  */
-lynError_t RecvPacketCallback(void *userData) {
+lynError_t RecvPacketCallback(void *userData)
+{
   recvCbData *pData = (recvCbData *)userData;
 
   std::string mKey =
       std::to_string(pData->deviceID) + std::to_string(pData->channelID);
   mpCount[mKey]++;
-  if (mpCount[mKey] == 1) {
+  if (mpCount[mKey] == 1)
+  {
     mpStart[mKey] = system_clock::now();
   }
-  if (mpCount[mKey] == 250) {
+  if (mpCount[mKey] == 250)
+  {
     mpEnd[mKey] = system_clock::now();
     std::chrono::duration<double> runtime(mpEnd[mKey] - mpStart[mKey]);
     printf("device id: %d ,channel id: %d ,time %.2f, rate %.2f fps\n",
@@ -151,7 +164,8 @@ lynError_t RecvPacketCallback(void *userData) {
   }
 
   CHECK_ERR(WriteOutputPktToFile(&pData->packet, pData->packetWriteFile));
-  if (pData->pQueue) {
+  if (pData->pQueue)
+  {
     pData->pQueue->Push(pData->packet.data);
   }
   delete pData;
@@ -167,7 +181,8 @@ lynError_t RecvPacketCallback(void *userData) {
  * @return int
  */
 lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
-                       videoEncodeParam &inputParam) {
+                       videoEncodeParam &inputParam)
+{
   lynError_t ret = 0;
   std::string info = "deviceID:" + std::to_string(channelInfo.deviceID) +
                      " channelID:" + std::to_string(channelInfo.channelID) +
@@ -175,7 +190,8 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
   std::cout << info << std::endl;
 
   FILE *infp = fopen(inputParam.strInputPath.c_str(), "r");
-  if (!infp) {
+  if (!infp)
+  {
     loge("Open inputfile failed, path: %s", inputParam.strInputPath.c_str());
     return -1;
   }
@@ -197,7 +213,7 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
   CHECK_ERR(lynCreateStream(&recvStream));
 
   // 创建发送和接收buf内存池
-  uint64_t bufSize = attr.width * attr.height * 3 / 2;  // nv12格式帧大小
+  uint64_t bufSize = attr.width * attr.height * 3 / 2; // nv12格式帧大小
   std::shared_ptr<BufferPool> pQueue =
       std::make_shared<BufferPool>(bufSize, inBufNum);
   std::shared_ptr<BufferPool> pOutQueue =
@@ -216,7 +232,8 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
   CHECK_ERR(lynVencGetParamsSetAsync(recvStream, vencHdl, packet));
 
   FILE *packetWriteFile = fopen(channelInfo.outputPath.c_str(), "wb");
-  if (!packetWriteFile) {
+  if (!packetWriteFile)
+  {
     loge("Open output file failed, path: %s", channelInfo.outputPath.c_str());
     exit(1);
   }
@@ -224,10 +241,10 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
   recvCbData *params_data = new recvCbData;
   params_data->pQueue = pOutQueue;
   params_data->packet = *packet;
-  params_data->packetWriteFile = packetWriteFile;  // inputParam.strOutputPath;
+  params_data->packetWriteFile = packetWriteFile; // inputParam.strOutputPath;
 
   CHECK_ERR(
-      lynStreamAddAsyncCallback(recvStream, RecvPacketCallback, params_data));
+      lynStreamAddCallback(recvStream, RecvPacketCallback, params_data));
 
   fseek(infp, 0, SEEK_END);
   uint64_t inFileSize = ftell(infp);
@@ -238,30 +255,33 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
 
   // 循环发送异步编码发送和接收指令
   fseek(infp, 0, SEEK_SET);
-  while (true) {
-    currentNum++;
+  while (true)
+  {
     uint8_t *yuvData = (uint8_t *)malloc(bufSize);
     uint64_t size = fread(yuvData, 1, bufSize, infp);
-    if (repeatTimes * itemNum == currentNum) {
+    if (size != bufSize) {
+      fseek(infp, 0, SEEK_SET);
+      free(yuvData);
+      continue;
+    }
+    currentNum++;
+
+    if (repeatTimes * itemNum == currentNum)
+    {
       fclose(infp);
       free(yuvData);
       break;
-    } else {
+    }
+    else
+    {
       inFileSize -= bufSize;
       frame->data = (uint8_t *)pQueue->Pop();
-      if (repeatTimes * itemNum - 1 == currentNum) {
-        frame->eos = 1;  // 则当前帧为尾帧
+      if (repeatTimes * itemNum - 1 == currentNum)
+      {
+        frame->eos = 1; // 则当前帧为尾帧
       }
       // 异步拷贝
-      if (isTest == 1) {
-        if (currentNum == 1) {
-          CHECK_ERR(lynMemcpyAsync(sendStream, frame->data, yuvData, bufSize,
-                                   ClientToServer));
-        }
-      } else {
-        CHECK_ERR(lynMemcpyAsync(sendStream, frame->data, yuvData, bufSize,
-                                 ClientToServer));
-      }
+      CHECK_ERR(lynMemcpyAsync(sendStream, frame->data, yuvData, bufSize, ClientToServer));
     }
     CHECK_ERR(lynVencSendFrameAsync(sendStream, vencHdl, frame));
 
@@ -269,7 +289,7 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
     data->pQueue = pQueue;
     data->data = frame->data;
     data->localData = yuvData;
-    CHECK_ERR(lynStreamAddAsyncCallback(sendStream, SendFrameCallback, data));
+    CHECK_ERR(lynStreamAddCallback(sendStream, SendFrameCallback, data));
 
     packet->data = (uint8_t *)pOutQueue->Pop();
     CHECK_ERR(lynVencRecvPacketAsync(recvStream, vencHdl, packet));
@@ -277,12 +297,12 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
     recvCbData *out_data = new recvCbData;
     out_data->pQueue = pOutQueue;
     out_data->packet = *packet;
-    out_data->packetWriteFile = packetWriteFile;  // inputParam.strOutputPath;
+    out_data->packetWriteFile = packetWriteFile; // inputParam.strOutputPath;
     out_data->channelID = channelInfo.channelID;
     out_data->deviceID = channelInfo.deviceID;
 
     CHECK_ERR(
-        lynStreamAddAsyncCallback(recvStream, RecvPacketCallback, out_data));
+        lynStreamAddCallback(recvStream, RecvPacketCallback, out_data));
   }
   // 资源释放与清理
   CHECK_ERR(lynSynchronizeStream(sendStream));
@@ -303,50 +323,35 @@ lynError_t VideoEncode(ChannelInfo channelInfo, lynVencAttr_t &attr,
   return ret;
 }
 
-bool argsParser(int argc, char *argv[], videoEncodeParam &encParam) {
-  // get params
-  const char *keys =
-      "{@inputFile | ../data/1080p_30frms.yuv | input yuv file path}"
-      "{@outputPath | ../data | output file path}"
-      "{width | 1920 | input yuv image width}"
-      "{height | 1080 | input yuv image height}"
-      "{device_id d | 0 | lynxi device id}"
-      "{channelCount c | 1 | process channel count}"
-      "{isTest t | 1 | is Copy or not.}"
-      "{help h ? | | print help information.}";
+bool argsParser(int argc, char *argv[], videoEncodeParam &encParam)
+{
+  std::string argChips;
+  CLI::App app;
+  // 添加选项
+  app.add_option("-i", encParam.strInputPath, "input yuv file path")->default_val("../data/mc_video_encode/1080p_30frms.yuv");
+  app.add_option("-o", encParam.strOutputPath, "output file path")->default_val("../data/");
+  app.add_option("-w", encParam.width, "input yuv image width")->default_val(1920);
+  app.add_option("-y", encParam.height, "input yuv image height")->default_val(1080);
+  app.add_option("-d", argChips, "lynxi device id")->default_val("0");
+  app.add_option("-c", encParam.channelNum, "process channel count")->default_val(1);
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  CLI11_PARSE(app, argc, argv);
 
-  if (parser.has("help")) {
-    parser.printMessage();
+  if (!ArgsParse::setChips(argChips.c_str(), ','))
+  {
     return false;
   }
 
-  encParam.strInputPath = parser.get<std::string>(0);
-  encParam.strOutputPath = parser.get<std::string>(1);
-  std::string argChips = parser.get<std::string>("device_id");
-  encParam.width = parser.get<int>("width");
-  encParam.height = parser.get<int>("height");
-  encParam.channelNum = parser.get<int>("channelCount");
-  isTest = parser.get<int>("isTest");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
-
-  if (!ArgsParse::setChips(argChips.c_str(), ',')) {
-    return false;
-  }
-
-  if (ArgsParse::argChipsVec.size() == 0) {
+  if (ArgsParse::argChipsVec.size() == 0)
+  {
     ArgsParse::argChipsVec.push_back(0);
   }
 
   return true;
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[])
+{
   lynError_t ret = 0;
   // 参数解析
   int opt = -1;
@@ -355,7 +360,6 @@ int main(int argc, char *argv[]) {
   encParam.strOutputPath = "../data/";
   encParam.width = 1920;
   encParam.height = 1080;
-  isTest = 1;
   argsParser(argc, argv, encParam);
 
   // 编码参数设置
@@ -375,11 +379,13 @@ int main(int argc, char *argv[]) {
 
   std::vector<lynContext_t *> contextVec;
   std::vector<ChannelInfo> channelInfoVec;
-  for (int32_t i = 0; i < ArgsParse::argChipsVec.size(); i++) {
+  for (int32_t i = 0; i < ArgsParse::argChipsVec.size(); i++)
+  {
     lynContext_t *context = new lynContext_t;
     CHECK_ERR(lynCreateContext(context, i));
     CHECK_ERR(lynRegisterErrorHandler(StreamErrorHandler, nullptr));
-    for (uint32_t j = 0; j < encParam.channelNum; j++) {
+    for (uint32_t j = 0; j < encParam.channelNum; j++)
+    {
       ChannelInfo channelInfo;
       channelInfo.context = context;
       channelInfo.deviceID = i;
@@ -397,20 +403,24 @@ int main(int argc, char *argv[]) {
   }
 
   std::vector<std::thread> vecThread;
-  for (uint32_t i = 0; i < channelInfoVec.size(); ++i) {
+  for (uint32_t i = 0; i < channelInfoVec.size(); ++i)
+  {
     std::thread oThreadTmp(VideoEncode, channelInfoVec[i], std::ref(attr),
                            std::ref(encParam));
     vecThread.push_back(std::move(oThreadTmp));
   }
 
   // 4. 等待线程结束
-  for (size_t i = 0; i < vecThread.size(); ++i) {
+  for (size_t i = 0; i < vecThread.size(); ++i)
+  {
     vecThread[i].join();
   }
 
   // 5. 释放资源
-  for (auto &devCtx : contextVec) {
-    if (devCtx) {
+  for (auto &devCtx : contextVec)
+  {
+    if (devCtx)
+    {
       CHECK_ERR(lynSetCurrentContext(*devCtx));
       CHECK_ERR(lynDestroyContext(*devCtx));
       delete devCtx;

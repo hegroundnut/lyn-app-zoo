@@ -23,7 +23,7 @@ pip install /usr/local/lynxi/sdk/pysdk/whl/pylynchipsdk-1.17.0-py36-none-linux_x
 
 ```bash
 usage: python3 main.py
-         -i    input file, default: /usr/local/lynxi/sdk/sdk-samples/data/MOT16-09.mp4
+         -i    input file, default: ../../../data/stop_decode_demo/MOT16-09.mp4
          -o    output path, eg: ./output/
          -n    output frame num, default 1,10 eg: num_min,num_max
          -d    device id, default 0
@@ -48,6 +48,8 @@ python3 main.py -o ./out/
 正确运行后，会打印如下信息
 
 ```bash
+Press 'Enter' key to exit: 
+
 decode num  525 frame_rate  354.07  fps
 ```
 

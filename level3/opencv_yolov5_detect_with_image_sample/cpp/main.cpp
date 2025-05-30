@@ -103,7 +103,15 @@ int main(int argc, char *argv[]) {
 
   // 3. opencv图片解码
   cv::Mat cvImage = cv::imread(strJpegPath);
+  if (cvImage.empty()) {
+    std::cout << "Error: Could not open image. " << strJpegPath << std::endl;
+    return -1;
+  }
   cv::Mat nv12Image = BGR2YUV_NV12(cvImage);
+  if (nv12Image.empty()) {
+    std::cout << "Error: bgr to yuv failed." << std::endl;
+    return -1;
+  }
 
   lynImageInfo_t imgInfo;
   imgInfo.output.width = cvImage.cols;

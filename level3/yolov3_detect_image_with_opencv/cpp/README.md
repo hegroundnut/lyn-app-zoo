@@ -38,34 +38,35 @@ mkdir build && cd build && cmake .. && make
 
 2 在bin目录下运行
 
-该示例加载了yolov3模型后处理插件(libYolov3PostPlugin.so运行在HOST上,需要使用非交叉编译方式编译。[详细介绍](../../../common/plugin/postprocess/README.md))。
+该示例加载了yolov3模型后处理插件(libYolov3PostPlugin.so运行在HOST上,需要使用非交叉编译方式编译。[详细介绍](../../../common/plugin/postprocess/README.md)。
 
 ```bash
 cd bin/
-./yolov3_detect_image_with_opencv zidane.jpg ./output.jpg 0 1 --post_plugin=../common/plugin/postprocess/lib/libYolov3PostPlugin.so --label_file=../common/plugin/postprocess/yolox/label/label.v3.json --osd_plugin=../common/plugin/osd/lib/libOsdPlugin.so --yolov3_model=yolov3/Net_0
+./yolov3_detect_image_with_opencv ../data/yolov3_detect_image_with_opencv/test.jpeg ../output.jpg 0 1 -p ../common/plugin/postprocess/lib/libYolov3PostPlugin.so -l ../common/plugin/postprocess/yolox/label/label.v3.json -o ../common/plugin/osd/lib/libOsdPlugin.so -m ../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0
 
 参数说明:
-Usage: yolov3_detect_image_with_opencv [params] input_image output_image device_id encode_flag
+./yolov3_detect_image_with_opencv [OPTIONS] [input_image] [output_image] [device_id] [encode_flag]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -l, --label_file (value:../common/plugin/postprocess/yolox/label/label.v3.json)
-                yolov3 label path
-        -m, --yolov3_model (value:../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0)
-                yolov3 model path
-        --osd_plugin (value:../common/plugin/osd/lib/libOsdPlugin.so)
-                osd plugin path
-        --post_plugin (value:../common/plugin/postprocess/lib/libYolov3PostPlugin.so)
-                yolov3 post process plugin path
 
-        input_image (value:../data/test.jpeg)
-                input jpeg file path
-        output_image (value:../output.jpeg)
-                output jpeg file path
-        device_id (value:0)
-                lynxi device id
-        encode_flag (value:1)
-                0: show test picture directly with opencv, 1:save test result to be a picture file
+POSITIONALS:
+  input_image TEXT [../data/yolov3_detect_image_with_opencv/test.jpeg] 
+                              input jpeg file path 
+  output_image TEXT [../output.jpeg] 
+                              output jpeg file path 
+  device_id INT [0]           lynxi device id 
+  encode_flag INT [1]         0: show test picture directly with OpenCV, 1: save test result to 
+                              be a picture file 
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -p,     --post_plugin TEXT [../common/plugin/postprocess/lib/libYolov3PostPlugin.so]  
+                              yolov3 post process plugin path 
+  -m,     --yolov3_model TEXT [../model/yolov3_b1_h608_w608_c3_iuint8_ofloat16_0000_quant/Net_0]  
+                              yolov3 model path 
+  -l,     --label_file TEXT [../common/plugin/postprocess/yolox/label/label.v3.json]  
+                              yolov3 label path 
+  -o,     --osd_plugin TEXT [../common/plugin/osd/lib/libOsdPlugin.so]  
+                              osd plugin path 
 ```
 
 ## 3. 测试结果

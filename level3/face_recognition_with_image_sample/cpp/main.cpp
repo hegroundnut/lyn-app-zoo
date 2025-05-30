@@ -27,80 +27,91 @@
 #include "face_post_process.h"
 #include "typeConv.hpp"
 #include "util.hpp"
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
 using namespace std;
 
-namespace FaceAttributes {
-struct FaceRect {
- private:
-  size_t EnsureEven(size_t n) {
-    if (n % 2 != 0) {
-      return n + 1;
-    }
-    return n;
-  }
-
- public:
-  size_t x, y, w, h;
-
-  void MakeEven() {
-    x = EnsureEven(x);
-    y = EnsureEven(y);
-    w = EnsureEven(w);
-    h = EnsureEven(h);
-  }
-};
-
-class FeatureData {
- public:
-  FeatureData() : numFeature(0), features(nullptr) {}
-
-  FeatureData(int num)
-      : features(std::shared_ptr<float>(new float[num],
-                                        [](float *p) { delete[] p; })) {
-    numFeature = num;
-  }
-
-  ~FeatureData() {}
-
-  int numFeature;
-  std::shared_ptr<float> features;
-
-  static void getAffineTransform(const float *points_from,
-                                 const float *points_to, int num_point,
-                                 float *tm, float (*tmatrix)[3]) {
-    float ma[4][4] = {{0.f}};
-    float mb[4] = {0.f};
-    float mm[4];
-
-    for (int i = 0; i < num_point; i++) {
-      ma[0][0] +=
-          points_from[0] * points_from[0] + points_from[1] * points_from[1];
-      ma[0][2] += points_from[0];
-      ma[0][3] += points_from[1];
-
-      mb[0] += points_from[0] * points_to[0] + points_from[1] * points_to[1];
-      mb[1] += points_from[0] * points_to[1] - points_from[1] * points_to[0];
-      mb[2] += points_to[0];
-      mb[3] += points_to[1];
-
-      points_from += 2;
-      points_to += 2;
+namespace FaceAttributes
+{
+  struct FaceRect
+  {
+  private:
+    size_t EnsureEven(size_t n)
+    {
+      if (n % 2 != 0)
+      {
+        return n + 1;
+      }
+      return n;
     }
 
-    ma[1][1] = ma[0][0];
-    ma[2][1] = ma[1][2] = -ma[0][3];
-    ma[3][1] = ma[1][3] = ma[2][0] = ma[0][2];
-    ma[2][2] = ma[3][3] = (float)num_point;
-    ma[3][0] = ma[0][3];
+  public:
+    size_t x, y, w, h;
 
-    // MM = inv(A) * B
-    // matrix 4x4 invert by https://github.com/willnode/N-Matrix-Programmer
-    // suppose the user provide valid points combination
-    // I have not taken det == zero into account here   :>  --- nihui
-    float mai[4][4];
-    float det;
-    // clang-format off
+    void MakeEven()
+    {
+      x = EnsureEven(x);
+      y = EnsureEven(y);
+      w = EnsureEven(w);
+      h = EnsureEven(h);
+    }
+  };
+
+  class FeatureData
+  {
+  public:
+    FeatureData() : numFeature(0), features(nullptr) {}
+
+    FeatureData(int num)
+        : features(std::shared_ptr<float>(new float[num],
+                                          [](float *p)
+                                          { delete[] p; }))
+    {
+      numFeature = num;
+    }
+
+    ~FeatureData() {}
+
+    int numFeature;
+    std::shared_ptr<float> features;
+
+    static void getAffineTransform(const float *points_from,
+                                   const float *points_to, int num_point,
+                                   float *tm, float (*tmatrix)[3])
+    {
+      float ma[4][4] = {{0.f}};
+      float mb[4] = {0.f};
+      float mm[4];
+
+      for (int i = 0; i < num_point; i++)
+      {
+        ma[0][0] +=
+            points_from[0] * points_from[0] + points_from[1] * points_from[1];
+        ma[0][2] += points_from[0];
+        ma[0][3] += points_from[1];
+
+        mb[0] += points_from[0] * points_to[0] + points_from[1] * points_to[1];
+        mb[1] += points_from[0] * points_to[1] - points_from[1] * points_to[0];
+        mb[2] += points_to[0];
+        mb[3] += points_to[1];
+
+        points_from += 2;
+        points_to += 2;
+      }
+
+      ma[1][1] = ma[0][0];
+      ma[2][1] = ma[1][2] = -ma[0][3];
+      ma[3][1] = ma[1][3] = ma[2][0] = ma[0][2];
+      ma[2][2] = ma[3][3] = (float)num_point;
+      ma[3][0] = ma[0][3];
+
+      // MM = inv(A) * B
+      // matrix 4x4 invert by https://github.com/willnode/N-Matrix-Programmer
+      // suppose the user provide valid points combination
+      // I have not taken det == zero into account here   :>  --- nihui
+      float mai[4][4];
+      float det;
+      // clang-format off
     // *INDENT-OFF*
     {
         float A2323 = ma[2][2] * ma[3][3] - ma[2][3] * ma[3][2];
@@ -147,64 +158,75 @@ class FeatureData {
         mai[3][3] =   (ma[0][0] * A1212 - ma[0][1] * A0212 + ma[0][2] * A0112);
     }
     // *INDENT-ON*
-    // clang-format on
+      // clang-format on
 
-    mm[0] = det * (mai[0][0] * mb[0] + mai[0][1] * mb[1] + mai[0][2] * mb[2] +
-                   mai[0][3] * mb[3]);
-    mm[1] = det * (mai[1][0] * mb[0] + mai[1][1] * mb[1] + mai[1][2] * mb[2] +
-                   mai[1][3] * mb[3]);
-    mm[2] = det * (mai[2][0] * mb[0] + mai[2][1] * mb[1] + mai[2][2] * mb[2] +
-                   mai[2][3] * mb[3]);
-    mm[3] = det * (mai[3][0] * mb[0] + mai[3][1] * mb[1] + mai[3][2] * mb[2] +
-                   mai[3][3] * mb[3]);
+      mm[0] = det * (mai[0][0] * mb[0] + mai[0][1] * mb[1] + mai[0][2] * mb[2] +
+                     mai[0][3] * mb[3]);
+      mm[1] = det * (mai[1][0] * mb[0] + mai[1][1] * mb[1] + mai[1][2] * mb[2] +
+                     mai[1][3] * mb[3]);
+      mm[2] = det * (mai[2][0] * mb[0] + mai[2][1] * mb[1] + mai[2][2] * mb[2] +
+                     mai[2][3] * mb[3]);
+      mm[3] = det * (mai[3][0] * mb[0] + mai[3][1] * mb[1] + mai[3][2] * mb[2] +
+                     mai[3][3] * mb[3]);
 
-    tm[0] = tm[4] = mm[0];
-    tm[1] = -mm[1];
-    tm[3] = mm[1];
-    tm[2] = mm[2];
-    tm[5] = mm[3];
+      tm[0] = tm[4] = mm[0];
+      tm[1] = -mm[1];
+      tm[3] = mm[1];
+      tm[2] = mm[2];
+      tm[5] = mm[3];
 
-    tmatrix[0][0] = tmatrix[1][1] = mm[0];
-    tmatrix[0][1] = -mm[1];
-    tmatrix[1][0] = mm[1];
-    tmatrix[0][2] = mm[2];
-    tmatrix[1][2] = mm[3];
-  }
-
-  static void getTransformMat(const float (&landmark)[10], const FaceRect &rect,
-                              float (&matrix)[2][3]) {
-    const float point_landmark[10] = {
-        // +8 是因为我们处理112*112的图
-        30.2946f + 8.0f,   51.6963f, 65.5318f + 8.0f, 51.5014f,
-        48.0252f + 8.0f,   71.7366f, 33.5493f + 8.0f, 92.3655f,
-        62.729904f + 8.0f, 92.2041f,
-    };
-    const size_t NUM_LANDMARKS = 5;
-
-    auto tmp_landmarks = make_shared<FeatureData>(NUM_LANDMARKS * 2);
-    float *landmarksPtr = tmp_landmarks->features.get();
-    for (size_t ll = 0; ll < NUM_LANDMARKS * 2; ll++) {
-      landmarksPtr[ll] = landmark[ll];
+      tmatrix[0][0] = tmatrix[1][1] = mm[0];
+      tmatrix[0][1] = -mm[1];
+      tmatrix[1][0] = mm[1];
+      tmatrix[0][2] = mm[2];
+      tmatrix[1][2] = mm[3];
     }
 
-    std::vector<float> landmarks(NUM_LANDMARKS * 2);
-    for (size_t i = 0; i < NUM_LANDMARKS; i++) {
-      landmarks[2 * i] = landmarksPtr[2 * i] - rect.x;
-      landmarks[2 * i + 1] = landmarksPtr[2 * i + 1] - rect.y;
+    static void getTransformMat(const float (&landmark)[10], const FaceRect &rect,
+                                float (&matrix)[2][3])
+    {
+      const float point_landmark[10] = {
+          // +8 是因为我们处理112*112的图
+          30.2946f + 8.0f,
+          51.6963f,
+          65.5318f + 8.0f,
+          51.5014f,
+          48.0252f + 8.0f,
+          71.7366f,
+          33.5493f + 8.0f,
+          92.3655f,
+          62.729904f + 8.0f,
+          92.2041f,
+      };
+      const size_t NUM_LANDMARKS = 5;
 
-      landmarks[2 * i] = landmarks[2 * i] < 0 ? 0 : landmarks[2 * i];
-      landmarks[2 * i + 1] = landmarks[2 * i + 1] < 0 ? 0 : landmarks[2 * i + 1];
+      auto tmp_landmarks = make_shared<FeatureData>(NUM_LANDMARKS * 2);
+      float *landmarksPtr = tmp_landmarks->features.get();
+      for (size_t ll = 0; ll < NUM_LANDMARKS * 2; ll++)
+      {
+        landmarksPtr[ll] = landmark[ll];
+      }
+
+      std::vector<float> landmarks(NUM_LANDMARKS * 2);
+      for (size_t i = 0; i < NUM_LANDMARKS; i++)
+      {
+        landmarks[2 * i] = landmarksPtr[2 * i] - rect.x;
+        landmarks[2 * i + 1] = landmarksPtr[2 * i + 1] - rect.y;
+
+        landmarks[2 * i] = landmarks[2 * i] < 0 ? 0 : landmarks[2 * i];
+        landmarks[2 * i + 1] = landmarks[2 * i + 1] < 0 ? 0 : landmarks[2 * i + 1];
+      }
+      float tm[6]; // 用来对齐数据
+      getAffineTransform(landmarks.data(), point_landmark, NUM_LANDMARKS, tm,
+                         matrix);
     }
-    float tm[6];  // 用来对齐数据
-    getAffineTransform(landmarks.data(), point_landmark, NUM_LANDMARKS, tm,
-                       matrix);
-  }
-};
-}  // namespace FaceAttributes
+  };
+} // namespace FaceAttributes
 
 static FaceAttributes::FaceRect ExtendFaceBox(const FaceDetectBox &faceBox,
                                               size_t imagePixelW,
-                                              size_t imagePixelH) {
+                                              size_t imagePixelH)
+{
   float w = faceBox.xmax - faceBox.xmin;
   float h = faceBox.ymax - faceBox.ymin;
 
@@ -223,98 +245,89 @@ static FaceAttributes::FaceRect ExtendFaceBox(const FaceDetectBox &faceBox,
   return rect;
 }
 
-inline bool CheckFaceBox(const FaceDetectBox &faceBox) {
+inline bool CheckFaceBox(const FaceDetectBox &faceBox)
+{
   float w = faceBox.xmax - faceBox.xmin;
   float h = faceBox.ymax - faceBox.ymin;
 
-  if (w <= 20 || h <= 20) {
+  if (w <= 20 || h <= 20)
+  {
     return false;
   }
 
   return true;
 }
 
-int main(int argc, char *argv[]) {
-  // get params
-  // get params
-  const char *keys =
-      "{@input_image | ../data/test.jpeg | input jpeg file path}"
-      "{@output_image | ../output.jpeg | output jpeg file path}"
-      "{@device_id | 0 | lynxi device id}"
-      "{face_lib_config | ../data/face_config.json | input face lib config "
-      "file}"
-      "{face_detect_model m1 | "
-      "../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0 | "
-      "face detect model path}"
-      "{face_detect_post_plugin p | "
-      "../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so "
-      "| face detect post process plugin path}"
-      "{face_feature_model m2 | "
-      "../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0 | "
-      "face detect model path}"
-      "{osd_plugin | ../common/plugin/osd/lib/libOsdPlugin.so | osd plugin "
-      "path}"
-      "{help h ? |  | print help information.}";
+int main(int argc, char *argv[])
+{
+  string inputFile;
+  string outputFile;
+  int deviceId;
+  string faceLibConfig;
+  string faceDetectModel;
+  string faceDetectPostPluginPath;
+  string faceFeatureModel;
+  string argOsdPluginPath;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  CLI::App app;
+  // 添加选项
+  app.add_option("-i", inputFile, "input jpeg file path")->default_val("../data/face_recognition_with_image_sample/test.jpeg");
+  app.add_option("-o", outputFile, "output jpeg file path")->default_val("../output.jpeg");
+  app.add_option("-d", deviceId, "lynxi device id")->default_val(0);
+  app.add_option("--face_lib_config", faceLibConfig, "input face lib config file")->default_val("../data/face_recognition_with_image_sample/face_config.json");
+  app.add_option("--m1,--face_detect_model", faceDetectModel, "face detect model path")->default_val("../model/scrfd_500m_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0");
+  app.add_option("-p,--face_detect_post_plugin", faceDetectPostPluginPath, "face detect post process plugin path")->default_val("../common/plugin/postprocess/cross_compiled_lib/libScrfdPostPlugin.so");
+  app.add_option("--m2,--face_feature_model", faceFeatureModel, "face detect model path")->default_val("../model/w600k_mbf_b1_h112_w112_c3_iuint8_ofloat16_0000/Net_0");
+  app.add_option("--osd_plugin", argOsdPluginPath, "osd plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
 
-  if (parser.has("help")) {
-    parser.printMessage();
+  // 解析命令行参数
+  CLI11_PARSE(app, argc, argv);
+
+  if (!IsFileExist(inputFile))
+  {
+    cout << "error : input jpeg file " << inputFile << " is not exsit." << endl;
     return 0;
   }
 
-  string inputFile = parser.get<string>(0);
-  string outputFile = parser.get<string>(1);
-  int deviceId = parser.get<int>(2);
-  string faceLibConfig = parser.get<string>("face_lib_config");
-  string faceDetectModel = parser.get<string>("face_detect_model");
-  string faceDetectPostPluginPath =
-      parser.get<string>("face_detect_post_plugin");
-  string faceFeatureModel = parser.get<string>("face_feature_model");
-  string argOsdPluginPath = parser.get<string>("osd_plugin");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return 0;
-  }
-
-  if (!IsFileExist(inputFile)) {
-    cout << "error : input jpeg file "<< inputFile << " is not exsit." << endl;
-    return 0;
-  }
-
-  if (!IsValidDevice(deviceId)) {
+  if (!IsValidDevice(deviceId))
+  {
     cout << "error : device id is invalid." << endl;
     return 0;
   }
 
-  if (!IsFileExist(faceLibConfig)) {
-    cout << "error : face lib config "<< faceLibConfig << " is not exsit." << endl;
+  if (!IsFileExist(faceLibConfig))
+  {
+    cout << "error : face lib config " << faceLibConfig << " is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(faceDetectModel)) {
+  if (!IsFileExist(faceDetectModel))
+  {
     cout << "error : face detect model is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(faceDetectPostPluginPath)) {
+  if (!IsFileExist(faceDetectPostPluginPath))
+  {
     cout << "error : face detect post process plugin is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(faceFeatureModel)) {
+  if (!IsFileExist(faceFeatureModel))
+  {
     cout << "error : face feature model is not exsit." << endl;
     return 0;
   }
 
-  if (!IsFileExist(argOsdPluginPath)) {
+  if (!IsFileExist(argOsdPluginPath))
+  {
     cout << "error : osd plugin is not exsit." << endl;
     return 0;
   }
 
   ifstream faces_config_file(faceLibConfig);
-  if (!faces_config_file.is_open()) {
+  if (!faces_config_file.is_open())
+  {
     const string err = "cannot open facelib config file: " + faceLibConfig;
     throw invalid_argument(err);
   }
@@ -322,7 +335,8 @@ int main(int argc, char *argv[]) {
   vector<string> face_lib_labels = faces_config["names"].get<vector<string>>();
   const string features_path = faces_config["features"].get<string>();
   ifstream features_bin(features_path);
-  if (!features_bin.is_open()) {
+  if (!features_bin.is_open())
+  {
     const string err = "cannot open facelib bin file: " + features_path;
     throw invalid_argument(err);
   }
@@ -381,7 +395,7 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynMalloc((void **)&pDetectIpeBuf, faceDetectModelInfo.inputSize));
   IpeParamFace ipeFace(faceDetectModelInfo.width, faceDetectModelInfo.height);
   ipeFace.SetImgInfo(imgInfo.output.width, imgInfo.output.height,
-                      LYN_PIX_FMT_NV12);
+                     LYN_PIX_FMT_NV12);
   ipeFace.CalcParam(stream, decodeImg.data, pDetectIpeBuf);
 
   // 7. 调用 APU 推理接口
@@ -419,7 +433,8 @@ int main(int argc, char *argv[]) {
   void *pDevFeatureApuBuf = nullptr;
   lynBoxesInfo *pHostBoxesInfo = nullptr;
   vector<int> faceIndexVec;
-  if (pHostDetectInfo->boxesNum) {
+  if (pHostDetectInfo->boxesNum)
+  {
     cout << "get face features" << endl;
     CHECK_ERR(
         lynMalloc((void **)&pDevFeatureApuBuf,
@@ -427,15 +442,19 @@ int main(int argc, char *argv[]) {
     pHostBoxesInfo = new lynBoxesInfo;
     memset(pHostBoxesInfo, 0, sizeof(lynBoxesInfo));
     pHostBoxesInfo->boxesNum = pHostDetectInfo->boxesNum;
-  } else {
+  }
+  else
+  {
     cout << "no face detected" << endl;
   }
 
-  for (int faceIndex = 0; faceIndex < pHostDetectInfo->boxesNum; faceIndex++) {
+  for (int faceIndex = 0; faceIndex < pHostDetectInfo->boxesNum; faceIndex++)
+  {
     const auto box = pHostDetectInfo->boxes[faceIndex];
     auto faceRect =
         ExtendFaceBox(box, imgInfo.output.width, imgInfo.output.height);
-    if (CheckFaceBox(box)) {
+    if (CheckFaceBox(box))
+    {
       // 人脸裁剪
       IpeParamCrop *ipeCrop =
           new IpeParamCrop(faceRect.x, faceRect.y, faceRect.w, faceRect.h);
@@ -469,13 +488,13 @@ int main(int argc, char *argv[]) {
           faceFeatureModelInfo.batchSize));
       faceIndexVec.push_back(faceIndex);
       SetCallback(stream, [ipeCrop, pFaceCropIpeBufOut, ipeAffine,
-                           pFeatureIpeBuf, pMat] {
+                           pFeatureIpeBuf, pMat]
+                  {
         CHECK_ERR(lynFree(pFaceCropIpeBufOut));
         CHECK_ERR(lynFree(pFeatureIpeBuf));
         delete ipeCrop;
         delete ipeAffine;
-        delete[] pMat;
-      });
+        delete[] pMat; });
     }
     pHostBoxesInfo->boxes[faceIndex].xmin = faceRect.x;
     pHostBoxesInfo->boxes[faceIndex].ymin = faceRect.y;
@@ -484,7 +503,8 @@ int main(int argc, char *argv[]) {
   }
 
   // 人脸比对
-  if (faceIndexVec.size() > 0) {
+  if (faceIndexVec.size() > 0)
+  {
     cout << "match faces" << endl;
     void *pDevCosineBuf;
     CHECK_ERR(
@@ -501,7 +521,8 @@ int main(int argc, char *argv[]) {
                        faceIndexVec.size() * (sizeof(int16_t) + sizeof(float)),
                        ServerToClient));
     SetCallback(stream, [pDevCosineBuf, pHostCosineBuf, faceIndexVec,
-                         pHostDetectInfo, pHostBoxesInfo, face_lib_labels] {
+                         pHostDetectInfo, pHostBoxesInfo, face_lib_labels]
+                {
       int faceCount = faceIndexVec.size();
       for (int i = 0; i < faceCount; i++) {
         auto face_index = faceIndexVec[i];
@@ -523,13 +544,13 @@ int main(int argc, char *argv[]) {
       }
       CHECK_ERR(lynFree(pDevCosineBuf));
       delete[] pHostCosineBuf;
-      delete pHostDetectInfo;
-    });
+      delete pHostDetectInfo; });
     lynSynchronizeStream(stream);
   }
 
   // 9. 加载osd Plugin, 将结果叠加到图像上
-  if (pHostBoxesInfo) {
+  if (pHostBoxesInfo)
+  {
     lynBoxesInfo *pDevBoxesInfo;
     CHECK_ERR(lynMalloc((void **)&pDevBoxesInfo, sizeof(lynBoxesInfo)));
     CHECK_ERR(lynMemcpyAsync(stream, pDevBoxesInfo, pHostBoxesInfo,
@@ -547,7 +568,8 @@ int main(int argc, char *argv[]) {
     para.fontColor = DRAW_COLOR_BLUE;
     CHECK_ERR(lynPluginRunAsync(stream, osdPlugin, "lynDrawBoxAndText", &para,
                                 sizeof(para)));
-    SetCallback(stream, [pDevBoxesInfo] { CHECK_ERR(lynFree(pDevBoxesInfo)); });
+    SetCallback(stream, [pDevBoxesInfo]
+                { CHECK_ERR(lynFree(pDevBoxesInfo)); });
   }
 
   // 9. 进行图片编码
@@ -563,8 +585,10 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynFree(face_lib_features));
   CHECK_ERR(lynFree(pDetectIpeBuf));
   CHECK_ERR(lynFree(pDevDetectApuBuf));
-  if (pDevFeatureApuBuf) CHECK_ERR(lynFree(pDevFeatureApuBuf));
-  if (pHostBoxesInfo) delete pHostBoxesInfo;
+  if (pDevFeatureApuBuf)
+    CHECK_ERR(lynFree(pDevFeatureApuBuf));
+  if (pHostBoxesInfo)
+    delete pHostBoxesInfo;
   faceDetectModelInfo.UnLoadModel();
   faceFeatureModelInfo.UnLoadModel();
   CHECK_ERR(lynCosineUninit());

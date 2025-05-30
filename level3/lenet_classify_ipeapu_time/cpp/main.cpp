@@ -164,7 +164,7 @@ void ThreadFunc(std::string strWindowName, DEVICE_CONTEXT_T *pDevCtx,
     CHECK_ERR(lynRecordEvent(ipeStream, eventData_ipe->end_event));
     eventData_ipe->timeEventPool = &m_eventPool_ipe;
 
-    lynStreamAddAsyncCallback(
+    lynStreamAddCallback(
         ipeStream,
         [](void *data) -> int {
           EVENT_DATA_T *resulltBackEvent = (EVENT_DATA_T *)data;
@@ -202,7 +202,7 @@ void ThreadFunc(std::string strWindowName, DEVICE_CONTEXT_T *pDevCtx,
       CHECK_ERR(lynRecordEvent(apuStream, eventData_apu->end_event));
       eventData_apu->timeEventPool = &m_eventPool_apu;
 
-      lynStreamAddAsyncCallback(
+      lynStreamAddCallback(
           apuStream,
           [](void *data) -> int {
             EVENT_DATA_T *resulltBackEvent = (EVENT_DATA_T *)data;
@@ -244,7 +244,7 @@ void ThreadFunc(std::string strWindowName, DEVICE_CONTEXT_T *pDevCtx,
         delete callbackData;
         return 0;
       };
-      lynStreamAddAsyncCallback(postStream, callback, callbackData);
+      lynStreamAddCallback(postStream, callback, callbackData);
       // 15. 根据传入的 ShowType 决定是进行视频编码还是直接显示
       if (ArgsParse::argShowType == ShowType::SaveFile) {
         // 视频编码
@@ -266,7 +266,7 @@ void ThreadFunc(std::string strWindowName, DEVICE_CONTEXT_T *pDevCtx,
         showData->pVdecFrame = pFrameTmp;
         showData->pVdecFramePool = &vdecFramePool;
         showData->windowName = strWindowName;
-        lynStreamAddAsyncCallback(postStream, showCallback, showData);
+        lynStreamAddCallback(postStream, showCallback, showData);
       }
       iBatchIndex = 0;
     }

@@ -22,69 +22,58 @@
 #include "imageDecoder.h"
 #include "imageEncoder.h"
 #include "ipeParamEx.h"
-#include "opencv2/opencv.hpp"
 #include "osd_plugin.h"
 #include "face_post_process.h"
 #include "typeConv.hpp"
 #include "util.hpp"
+#include "CLI/CLI11.hpp"
 
-int main(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_image | ../data/test.jpeg | input jpeg file path}"
-      "{@output_image | ../output.jpeg | output jpeg file path}"
-      "{@device_id | 0 | lynxi device id}"
-      "{face_detect_model m1 | "
-      "../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0 | "
-      "face detect model path}"
-      "{face_detect_post_plugin p | "
-      "../common/plugin/postprocess/cross_compiled_lib/libRetinafacePostPlugin.so "
-      "| face detect post process plugin path}"
-      "{osd_plugin | ../common/plugin/osd/lib/libOsdPlugin.so | osd plugin "
-      "path}"
-      "{help h ? |  | print help information.}";
+int main(int argc, char *argv[])
+{
+  CLI::App app;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  std::string inputFile;
+  std::string outputFile;
+  int deviceId = 0;
+  std::string faceDetectModel;
+  std::string faceDetectPostPluginPath;
+  std::string osdPluginPath;
 
-  if (parser.has("help")) {
-    parser.printMessage();
+  app.add_option("input_image", inputFile, "input jpeg file path")->default_val("../data/retinaface_face_detection_with_image_sample/test.jpeg");
+  app.add_option("output_image", outputFile, "output jpeg file path")->default_val("../output.jpeg");
+  app.add_option("device_id", deviceId, "lynxi device id")->default_val(0);
+  app.add_option("-m,--face_detect_model", faceDetectModel, "face detect model path")->default_val("../model/retinaface_mb.25_b1_h640_w640_c3_iuint8_ofloat16_0000/Net_0");
+  app.add_option("-p,--face_detect_post_plugin", faceDetectPostPluginPath, "face detect post process plugin path")->default_val("../common/plugin/postprocess/cross_compiled_lib/libRetinafacePostPlugin.so");
+  app.add_option("-o,--osd_plugin", osdPluginPath, "osd plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
+
+  CLI11_PARSE(app, argc, argv);
+
+  if (!IsFileExist(inputFile))
+  {
+    std::cout << "error : input jpeg file " << inputFile << " is not exsit." << std::endl;
     return 0;
   }
 
-  std::string inputFile = parser.get<std::string>(0);
-  std::string outputFile = parser.get<std::string>(1);
-  int deviceId = parser.get<int>(2);
-  std::string faceDetectModel = parser.get<std::string>("face_detect_model");
-  std::string faceDetectPostPluginPath =
-      parser.get<std::string>("face_detect_post_plugin");
-  std::string argOsdPluginPath = parser.get<std::string>("osd_plugin");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return 0;
-  }
-
-  if (!IsFileExist(inputFile)) {
-    std::cout << "error : input jpeg file "<< inputFile << " is not exsit." << std::endl;
-    return 0;
-  }
-
-  if (!IsValidDevice(deviceId)) {
+  if (!IsValidDevice(deviceId))
+  {
     std::cout << "error : device id is invalid." << std::endl;
     return 0;
   }
 
-  if (!IsFileExist(faceDetectModel)) {
+  if (!IsFileExist(faceDetectModel))
+  {
     std::cout << "error : face detect model is not exsit." << std::endl;
     return 0;
   }
 
-  if (!IsFileExist(faceDetectPostPluginPath)) {
+  if (!IsFileExist(faceDetectPostPluginPath))
+  {
     std::cout << "error : face detect post process plugin is not exsit." << std::endl;
     return 0;
   }
 
-  if (!IsFileExist(argOsdPluginPath)) {
+  if (!IsFileExist(osdPluginPath))
+  {
     std::cout << "error : osd plugin is not exsit." << std::endl;
     return 0;
   }
@@ -119,7 +108,7 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(
       lynPluginRegister(&faceDetectPlugin, faceDetectPostPluginPath.c_str()));
   lynPlugin_t osdPlugin;
-  CHECK_ERR(lynPluginRegister(&osdPlugin, argOsdPluginPath.c_str()));
+  CHECK_ERR(lynPluginRegister(&osdPlugin, osdPluginPath.c_str()));
 
   // 6. 人脸检测IPE处理
   std::cout << "detect faces" << std::endl;
@@ -127,7 +116,7 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynMalloc((void **)&pDetectIpeBuf, faceDetectModelInfo.inputSize));
   IpeParamFace ipeFace(faceDetectModelInfo.width, faceDetectModelInfo.height);
   ipeFace.SetImgInfo(imgInfo.output.width, imgInfo.output.height,
-                      LYN_PIX_FMT_NV12);
+                     LYN_PIX_FMT_NV12);
   ipeFace.CalcParam(stream, decodeImg.data, pDetectIpeBuf);
 
   // 7. 调用 APU 推理接口
@@ -164,7 +153,8 @@ int main(int argc, char *argv[]) {
   lynBoxesInfo *pHostBoxesInfo = new lynBoxesInfo;
   memset(pHostBoxesInfo, 0, sizeof(lynBoxesInfo));
   pHostBoxesInfo->boxesNum = pHostDetectInfo->boxesNum;
-  for (int i = 0; i < pHostBoxesInfo->boxesNum; ++i) {
+  for (int i = 0; i < pHostBoxesInfo->boxesNum; ++i)
+  {
 
     pHostBoxesInfo->boxes[i].xmin = pHostDetectInfo->boxes[i].xmin;
     pHostBoxesInfo->boxes[i].ymin = pHostDetectInfo->boxes[i].ymin;
@@ -192,7 +182,8 @@ int main(int argc, char *argv[]) {
   para.fontColor = DRAW_COLOR_BLUE;
   CHECK_ERR(lynPluginRunAsync(stream, osdPlugin, "lynDrawBoxAndText", &para,
                               sizeof(para)));
-  SetCallback(stream, [pDevBoxesInfo] { CHECK_ERR(lynFree(pDevBoxesInfo)); });
+  SetCallback(stream, [pDevBoxesInfo]
+              { CHECK_ERR(lynFree(pDevBoxesInfo)); });
 
   // 9. 进行图片编码
   std::cout << "save new image" << std::endl;
@@ -207,7 +198,8 @@ int main(int argc, char *argv[]) {
   CHECK_ERR(lynFree(pDetectIpeBuf));
   CHECK_ERR(lynFree(pDevDetectApuBuf));
   // if (pDevFeatureApuBuf) CHECK_ERR(lynFree(pDevFeatureApuBuf));
-  if (pHostBoxesInfo) delete pHostBoxesInfo;
+  if (pHostBoxesInfo)
+    delete pHostBoxesInfo;
   faceDetectModelInfo.UnLoadModel();
   CHECK_ERR(lynCosineUninit());
   CHECK_ERR(lynDestroyContext(ctx));

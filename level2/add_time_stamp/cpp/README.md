@@ -9,7 +9,6 @@
     - [1.2 依赖](#12-依赖)
     - [1.3 单示例编译](#13-单示例编译)
   - [2. 运行](#2-运行)
-  - [3. 测试结果](#3-测试结果)
 
 ## 1. 程序编译
 
@@ -42,30 +41,26 @@ mkdir build && cd build && cmake .. && make
 在bin目录下运行
 
 ```bash
-Usage: add_time_stamp [params] input_video
+./add_time_stamp [OPTIONS]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -c, --channelCount (value:1)
-                process channel count
-        -d, --device_id (value:0)
-                lynxi device id
-        -j, --jsonPath
-                json config path.If set this param, other params will be ignored!
-        -m, --modelPath (value:../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0)
-                yolov5s model path
-        -o, --osdPlugPath (value:../common/plugin/osd/lib/libOsdPlugin.so)
-                osd process plugin path
-        -p, --postPlugPath (value:../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so)
-                yolov5s post process plugin path
-        -s, --showType (value:1)
-                0: show test file directly, 1: save test result to be a file, 2: only apu + postProcess.
 
-        input_video (value:../data/MOT16-09.mp4)
-                input MP4 video file path
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -i TEXT [../data/add_time_stamp/MOT16-09.mp4]  
+                              input MP4 video file path 
+  -m TEXT [../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0]  
+                              yolov5s model path 
+  -p TEXT [../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so]  
+                              yolov5s post process plugin path 
+  -o TEXT [../common/plugin/osd/lib/libOsdPlugin.so]  
+                              osd process plugin path 
+  -d TEXT [0]                 lynxi device id 0~N-1 (N is device count), eg.:0,1,2 
+  -c UINT [1]                 process channel count 
+  -s INT [1]                  0: show test file directly, 1: save test result to be a file, 2: 
+                              only apu + postProcess. 
 
 cd bin/
-./add_time_stamp -m=modelPath -i=input -d=deviceNum -p=pluginPath -s=showType -c=channelCount
+./add_time_stamp -m modelPath -i input -d deviceNum -p pluginPath -s showType -c channelCount
 ```
 
 - modelPath 为 yolov5 模型文件
@@ -77,19 +72,9 @@ cd bin/
 
 比如
 ```
-./add_time_stamp -m=../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -i=../data/MOT16-09.mp4 -d=0,1 -p=../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so -s=0 -c=1
+./add_time_stamp -m ../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -i ../data/add_time_stamp/MOT16-09.mp4 -d 0,1 -p ../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so -s 2 -c 1
 ```
 运行后可直接显示视频，并且识别结果叠加在视频上。
-
-或者使用以下命令：
-```sh
-./add_time_stamp -j=jsonPath
-```
-- jsonPath 为运行程序的配置文件，设置了该参数之后，其它参数将被忽略。建议input为在线流时，使用此方式运行本sample。
-
-比如
-```
-./add_time_stamp -j=../data/yolov5-config.json
 ```
 
 ## 3. 测试结果
@@ -104,4 +89,4 @@ device0_channel0 frame rate is: 157
 
 - showType=0，终端会弹窗展示检测结果。
 - showType=1，264视频文件保存在输入视频路径目录中。
-- showType=2，BoxInfo.json结果文件保存在输入视频路径目录中。
+- showType=2，BoxInfo.json结果文件保存在输入视频路径目录中，并在控制台打印每一帧的解码时间。

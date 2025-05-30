@@ -34,7 +34,7 @@ enum class ModelType { Normal, X7 };
 
 #define CLASS_NUM 8 // 80 //标准 yolov5 的分类为80，后处理在APU内部对应分类为2
 
-static YoloxConfig default_yolox_config = {
+static const YoloxConfig default_yolox_config = {
     {8, 16, 32},
     {{{10, 13}, {16, 30}, {33, 23}},
      {{30, 61}, {62, 45}, {59, 119}},
@@ -307,11 +307,11 @@ int16_t float2half(float value) {
   return ob;
 }
 
-void tensorpostProcess(void *tensor, YoloxPostProcessInfo_t *post_info,
+void tensorpostProcess(const YoloxConfig &yolox_config, void *tensor, YoloxPostProcessInfo_t *post_info,
                        int layer, std::vector<Detection> &dets,
                        ModelType modelType) {
   void *data = tensor;
-  int stride = default_yolox_config.strides[layer];
+  int stride = yolox_config.strides[layer];
   int num_pred = post_info->class_num + 4 + 1;
 
   std::vector<int16_t> class_pred(post_info->class_num, 0);
@@ -385,7 +385,7 @@ void tensorpostProcess(void *tensor, YoloxPostProcessInfo_t *post_info,
         ymax_org = std::min(ymax_org, post_info->ori_height - 1.0);
 
         Bbox bbox(xmin_org, ymin_org, xmax_org, ymax_org);
-        int classNameSize = default_yolox_config.class_names.size();
+        int classNameSize = yolox_config.class_names.size();
         if (id >= classNameSize || id < 0) {
           // LOG_PLUGIN_E("ERROR!!! id: %d\n", id);
           continue;
@@ -393,7 +393,7 @@ void tensorpostProcess(void *tensor, YoloxPostProcessInfo_t *post_info,
 
         dets.push_back(
             Detection((int)id, confidence, bbox,
-                      default_yolox_config.class_names[(int)id].c_str()));
+                      yolox_config.class_names[(int)id].c_str()));
       }
       data = (int16_t *)data + num_pred; //* anchors.size();
     }
@@ -422,28 +422,29 @@ int lynYoloxPostProcess(YoloxPostProcessInfo_t *post_info) {
   boxesInfo = post_info->boxesInfo;
 #endif
 
+  YoloxConfig yolox_config = default_yolox_config;
   COMMON::generateClassNameAndNum(post_info->labelList,
-                                  default_yolox_config.class_names,
-                                  default_yolox_config.class_num);
+                                  yolox_config.class_names,
+                                  yolox_config.class_num);
 
   void *tensor0 = NULL;
   tensor0 = output_tensor;
   void *tensor1 = NULL;
-  int grid_width1 = post_info->width / default_yolox_config.strides[0];
-  int grid_height1 = post_info->height / default_yolox_config.strides[0];
+  int grid_width1 = post_info->width / yolox_config.strides[0];
+  int grid_height1 = post_info->height / yolox_config.strides[0];
   tensor1 = (int16_t *)tensor0 +
             1 * 1 * grid_width1 * grid_height1 * (post_info->class_num + 5);
   void *tensor2 = NULL;
-  int grid_width2 = post_info->width / default_yolox_config.strides[1];
-  int grid_height2 = post_info->height / default_yolox_config.strides[1];
+  int grid_width2 = post_info->width / yolox_config.strides[1];
+  int grid_height2 = post_info->height / yolox_config.strides[1];
   tensor2 = (int16_t *)tensor1 +
             1 * 1 * grid_width2 * grid_height2 * (post_info->class_num + 5);
   std::vector<Detection> dets;
   std::vector<Detection> det_restuls;
 
-  tensorpostProcess(tensor0, post_info, 0, dets, modelType);
-  tensorpostProcess(tensor1, post_info, 1, dets, modelType);
-  tensorpostProcess(tensor2, post_info, 2, dets, modelType);
+  tensorpostProcess(yolox_config, tensor0, post_info, 0, dets, modelType);
+  tensorpostProcess(yolox_config, tensor1, post_info, 1, dets, modelType);
+  tensorpostProcess(yolox_config, tensor2, post_info, 2, dets, modelType);
 
   yoloxNms(dets, post_info->nms_threshold, post_info->nms_top_k, det_restuls,
            false);

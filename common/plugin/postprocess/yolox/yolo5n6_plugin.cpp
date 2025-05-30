@@ -40,7 +40,7 @@ struct Yolo5n6Config {
   std::vector<std::string> class_names;
 };
 
-static Yolo5n6Config default_yolo5n6_config = {
+static const Yolo5n6Config default_yolo5n6_config = {
     {8, 16, 32, 64},
     {{{19, 27}, {44, 40}, {38, 94}},
      {{96, 68}, {86, 152}, {180, 137}},
@@ -169,17 +169,17 @@ void yolo5n6Nms(std::vector<Detection> &input, float iou_threshold, int top_k,
   }
 }
 
-void tensorpostProcess(void *tensor, YoloxPostProcessInfo_t *post_info, int layer,
+void tensorpostProcess(const Yolo5n6Config &yolo5n6_config, void *tensor, YoloxPostProcessInfo_t *post_info, int layer,
                        std::vector<Detection> &dets) {
   void *data = tensor;
-  int stride = default_yolo5n6_config.strides[layer];
-  int class_num = default_yolo5n6_config.class_num;
+  int stride = yolo5n6_config.strides[layer];
+  int class_num = yolo5n6_config.class_num;
   int num_pred = class_num + 4 + 1;
 
-  std::vector<int16_t> class_pred(default_yolo5n6_config.class_num, 0);
+  std::vector<int16_t> class_pred(yolo5n6_config.class_num, 0);
 
-  std::vector<std::pair<double, double>> &anchors =
-      default_yolo5n6_config.anchors_table[layer];
+  std::vector<std::pair<double, double>> anchors =
+      yolo5n6_config.anchors_table[layer];
 
   double fScaleW = (double)post_info->width / (double)post_info->ori_width;
   double fScaleH = (double)post_info->height / (double)post_info->ori_height;
@@ -252,7 +252,7 @@ void tensorpostProcess(void *tensor, YoloxPostProcessInfo_t *post_info, int laye
         Bbox bbox(xmin_org, ymin_org, xmax_org, ymax_org);
         dets.push_back(
             Detection((int)id, confidence, bbox,
-                      default_yolo5n6_config.class_names[(int)id].c_str()));
+                      yolo5n6_config.class_names[(int)id].c_str()));
       }
       data = (int16_t *)data + num_pred * anchors.size();
     }
@@ -280,35 +280,36 @@ int lynYoloxPostProcess(YoloxPostProcessInfo_t *post_info) {
   boxesInfo = post_info->boxesInfo;
 #endif
 
+  Yolo5n6Config yolo5n6_config = default_yolo5n6_config;
   generateClassNameAndNum(post_info->labelList,
-                          default_yolo5n6_config.class_names,
-                          default_yolo5n6_config.class_num);
+                          yolo5n6_config.class_names,
+                          yolo5n6_config.class_num);
 
-  int num_pred = default_yolo5n6_config.class_num + 5;
+  int num_pred = yolo5n6_config.class_num + 5;
 
   void *tensor0 = NULL;
   tensor0 = output_tensor;
   void *tensor1 = NULL;
-  int grid_width1 = post_info->width / default_yolo5n6_config.strides[0];
-  int grid_height1 = post_info->height / default_yolo5n6_config.strides[0];
+  int grid_width1 = post_info->width / yolo5n6_config.strides[0];
+  int grid_height1 = post_info->height / yolo5n6_config.strides[0];
   tensor1 =
       (int16_t *)tensor0 + 1 * 3 * grid_width1 * grid_height1 * num_pred;
   void *tensor2 = NULL;
-  int grid_width2 = post_info->width / default_yolo5n6_config.strides[1];
-  int grid_height2 = post_info->height / default_yolo5n6_config.strides[1];
+  int grid_width2 = post_info->width / yolo5n6_config.strides[1];
+  int grid_height2 = post_info->height / yolo5n6_config.strides[1];
   tensor2 =
       (int16_t *)tensor1 + 1 * 3 * grid_width2 * grid_height2 * num_pred;
   void *tensor3 = NULL;
-  int grid_width3 = post_info->width / default_yolo5n6_config.strides[2];
-  int grid_height3 = post_info->height / default_yolo5n6_config.strides[2];
+  int grid_width3 = post_info->width / yolo5n6_config.strides[2];
+  int grid_height3 = post_info->height / yolo5n6_config.strides[2];
   tensor3 =
       (int16_t *)tensor2 + 1 * 3 * grid_width3 * grid_height3 * num_pred;
   std::vector<Detection> dets;
   std::vector<Detection> det_restuls;
-  tensorpostProcess(tensor0, post_info, 0, dets);
-  tensorpostProcess(tensor1, post_info, 1, dets);
-  tensorpostProcess(tensor2, post_info, 2, dets);
-  tensorpostProcess(tensor3, post_info, 3, dets);
+  tensorpostProcess(yolo5n6_config, tensor0, post_info, 0, dets);
+  tensorpostProcess(yolo5n6_config, tensor1, post_info, 1, dets);
+  tensorpostProcess(yolo5n6_config, tensor2, post_info, 2, dets);
+  tensorpostProcess(yolo5n6_config, tensor3, post_info, 3, dets);
 
   yolo5n6Nms(dets, post_info->nms_threshold, post_info->nms_top_k, det_restuls,
              false);

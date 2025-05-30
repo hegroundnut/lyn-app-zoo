@@ -17,64 +17,51 @@
 
 #pragma once
 
-#include <lyn_api.h>
-#include <cstdlib>
-#include <iomanip>
 #include <iostream>
 #include <string>
-#include <vector>
-#include "util.hpp"
-#include "opencv2/opencv.hpp"
+#include <cstdlib>
+#include "CLI/CLI11.hpp"
 
-namespace ArgsParse {
-static std::string argCarDetectionModelPath;
-static std::string argFeatureExtractionModelPath;
+namespace ArgsParse
+{
+  static std::string argCarDetectionModelPath;
+  static std::string argFeatureExtractionModelPath;
+  static std::string argYoloPostPluginPath;
+  static std::string argDeepPostPluginPath;
 
-static std::string argYoloPostPluginPath;
-static std::string argDeepPostPluginPath;
+  bool parse(int argc, char *argv[])
+  {
+    CLI::App app;
 
-bool parse(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_video | ../data/cars_10s.mp4 | input MP4 video file path}"
-      "{detectModelPath m1 | ../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 | detect model path}"
-      "{detectPostPlugPath p1 | ../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so | detect post process plugin path}"
-      "{trackModelPath m2 | ../model/model_deepsort_12864_1150_b20/Net_0 | track model path}"
-      "{trackPostPlugPath p2 | ../common/plugin/postprocess/cross_compiled_lib/libDeepsortPlugin.so | track post process plugin path}"
-      "{osdPlugPath o | ../common/plugin/osd/lib/libOsdPlugin.so | osd plugin path}"
-      "{device_id d | 0 | test device number which can be 0~N-1 (N is device count), eg.:0,1,2}"
-      "{channelCount c | 1 | process channel count}"
-      "{showType s | 1 | 0: show test file directly, 1: save test result to be a file}"
-      "{help h ? |  | print help information.}";
+    std::string argChips;
+    int showType = 1;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+    app.add_option("input_video", argInputFilePath, "input MP4 video file path");
+    app.add_option("--m1,--detectModelPath", argCarDetectionModelPath, "detect model path")
+        ->default_val("../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0");
+    app.add_option("--p1,--detectPostPlugPath", argYoloPostPluginPath, "detect post process plugin path")
+        ->default_val("../common/plugin/postprocess/cross_compiled_lib/libYolov5PostPlugin.so");
+    app.add_option("--m2,--trackModelPath", argFeatureExtractionModelPath, "track model path")
+        ->default_val("../model/model_deepsort_12864_1150_b20/Net_0");
+    app.add_option("--p2,--trackPostPlugPath", argDeepPostPluginPath, "track post process plugin path")
+        ->default_val("../common/plugin/postprocess/cross_compiled_lib/libDeepsortPlugin.so");
+    app.add_option("-o,--osdPlugPath", argOsdPluginPath, "osd plugin path")
+        ->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
+    app.add_option("-d,--device_id", argChips, "test device number which can be 0~N-1 (N is device count), eg.:0,1,2")->default_val("0");
+    app.add_option("-c,--channelCount", argChannel, "process channel count")->default_val(1);
+    app.add_option("-s,--showType", showType, "0: show test file directly, 1: save test result to be a file")
+        ->default_val(1);
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    exit(0);
+    CLI11_PARSE(app, argc, argv);
+
+    if (!setChips(argChips.c_str(), ','))
+    {
+      return false;
+    }
+
+    setShowType(showType);
+
+    return true;
   }
 
-  argInputFilePath = parser.get<std::string>(0);
-  std::string argChips = parser.get<std::string>("device_id");
-  argCarDetectionModelPath = parser.get<std::string>("detectModelPath");
-  argYoloPostPluginPath = parser.get<std::string>("detectPostPlugPath");
-  argFeatureExtractionModelPath = parser.get<std::string>("trackModelPath");
-  argDeepPostPluginPath = parser.get<std::string>("trackPostPlugPath");
-  argOsdPluginPath = parser.get<std::string>("osdPlugPath");
-  argChannel = parser.get<int>("channelCount");
-  int showType = parser.get<int>("showType");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
-
-  if (!setChips(argChips.c_str(), ',')) {
-    return false;
-  }
-
-  setShowType(showType);
-  return true;
-}
-
-}  // namespace ArgsParse
+} // namespace ArgsParse

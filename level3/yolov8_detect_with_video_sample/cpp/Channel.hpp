@@ -333,7 +333,7 @@ struct Channel {
           delete callbackData;
           return 0;
         };
-        lynStreamAddAsyncCallback(postStream, callback, callbackData);
+        lynStreamAddCallback(postStream, callback, callbackData);
         // 选择 OnlyApu 时，不进行画框处理
         if (channelInfo.showType != ShowType::OnlyApu) {
           lynDrawBoxAndTextPara para;
@@ -377,7 +377,7 @@ struct Channel {
           showData->pVdecFrame = pFrameTmp;
           showData->pVdecFramePool = m_framePool;
           showData->frameQueue = &m_queue;
-          lynStreamAddAsyncCallback(postStream, showCallback, showData);
+          lynStreamAddCallback(postStream, showCallback, showData);
         } else if (channelInfo.showType == ShowType::OnlyApu) {
           // 保存推理结果
           RESULT_BOXINFO_T *resultCallback = new RESULT_BOXINFO_T;

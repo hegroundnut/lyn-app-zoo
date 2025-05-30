@@ -2,11 +2,13 @@
 
 ## 目录
 
-* [1. 程序编译](#1-程序编译)
-    * [1.1 整体编译](#11-整体编译)
-    * [1.2 单示例编译](#12-单示例编译)
-* [2. 运行](#2-运行)
-* [3. 测试结果](#3-测试结果)
+- [C++示例](#c示例)
+  - [目录](#目录)
+  - [1. 程序编译](#1-程序编译)
+    - [1.1 整体编译](#11-整体编译)
+    - [1.2 单示例编译](#12-单示例编译)
+  - [2. 运行](#2-运行)
+  - [3. 测试结果](#3-测试结果)
 
 ## 1. 程序编译
 ### 1.1 整体编译
@@ -26,26 +28,28 @@ mkdir build && cd build && cmake .. && make
 ## 2. 运行
 在bin目录下运行
 ```bash
-Usage: lenet_classify_ipeapu_time [params] input_video
+./lenet_classify_ipeapu_time [OPTIONS] [input_video]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -c, --channelCount (value:1)
-                process channel count
-        -d, --device_id (value:0)
-                test device number which can be 0~N-1 (N is device count), eg.:0,1,2
-        -m, --modelPath (value:../model/lenet/Net_0)
-                lenet model path
-        -p, --postPlugPath (value:../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so)
-                lenet post process plugin path
-        -s, --showType (value:1)
-                0: show test file directly, 1: save test result to be a file
 
-        input_video (value:../data/Number.mp4)
-                input MP4 video file path
+POSITIONALS:
+  input_video TEXT [../data/lenet_classify_ipeapu_time/Number.mp4] 
+                              input MP4 video file path 
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -m,     --modelPath TEXT [../model/lenet/Net_0]  
+                              lenet model path 
+  -p,     --postPlugPath TEXT [../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so]  
+                              lenet post process plugin path 
+  -d,     --device_id TEXT [0]  
+                              test device number which can be 0~N-1 (N is device count), 
+                              eg.:0,1,2 
+  -c,     --channelCount INT [1]  
+                              process channel count 
+  -s,     --showType INT [1]  0: show test file directly, 1: save test result to be a file
 
 cd bin/
-./lenet_classify_ipeapu_time ../data/Number.mp4 -m=../model/lenet/Net_0 -d=0 -p=../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so -s=1 -c=1
+./lenet_classify_ipeapu_time ../data/lenet_classify_ipeapu_time/Number.mp4 -m ../model/lenet/Net_0 -d 0 -p ../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so -s 1 -c 1
 ```
 参数说明：
 ```

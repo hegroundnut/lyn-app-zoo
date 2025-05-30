@@ -2,11 +2,13 @@
 
 ## 目录
 
-* [1. 程序编译](#1-程序编译)
-    * [1.1 整体编译](#11-整体编译)
-    * [1.2 单示例编译](#12-单示例编译)
-* [2. 运行](#2-运行)
-* [3. 测试结果](#3-测试结果)
+- [C++示例](#c示例)
+  - [目录](#目录)
+  - [1. 程序编译](#1-程序编译)
+    - [1.1 整体编译](#11-整体编译)
+    - [1.2 单示例编译](#12-单示例编译)
+  - [2. 运行](#2-运行)
+  - [3. 测试结果](#3-测试结果)
 
 ## 1. 程序编译
 ### 1.1 整体编译
@@ -29,22 +31,19 @@ mkdir build && cd build && cmake .. && make
 2 在bin目录下运行
 ```bash
 cd bin/
-./video_decode_and_encode_sample ../data/MOT16-09.mp4 ../output.h264 0 --frame_count=500
+./video_decode_and_encode_sample -i ../data/video_decode_and_encode_sample/MOT16-09.mp4 -o ../output.h264 -d 0 -c 500
 
 参数说明:
-Usage: video_decode_and_encode_sample [params] input_video output_video device_id
+./video_decode_and_encode_sample [OPTIONS]
 
-        -?, -h, --help (value:true)
-                print help information.
-        -c, --frame_count (value:500)
-                count of video encode frames
 
-        input_video (value:../data/MOT16-09.mp4)
-                input MP4 video file path
-        output_video (value:../output.h264)
-                output H.264 video file path
-        device_id (value:0)
-                lynxi device id
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -i TEXT [../data/video_decode_and_encode_sample/MOT16-09.mp4]  
+                              input MP4 video file path 
+  -o TEXT [../output.h264]    output H.264 video file path 
+  -d INT [0]                  lynxi device id 
+  -c INT [500]                count of video encode frames
 ```
 
 ## 3. 测试结果

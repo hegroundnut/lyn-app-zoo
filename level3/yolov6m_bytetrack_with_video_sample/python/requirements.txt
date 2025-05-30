@@ -2,5 +2,5 @@ torch
 torchvision
 scipy
 lap
-cpython
+cython
 cython_bbox

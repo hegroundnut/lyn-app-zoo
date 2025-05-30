@@ -42,7 +42,7 @@ def main():
         "input_image",
         metavar="input_image",
         type=str,
-        default="../../../data/test1.jpeg",
+        default="../../../data/yolov5s6_detect_with_image_sample/test.jpeg",
         help="input jpeg file path",
     )
     parser.add_argument(
@@ -152,6 +152,7 @@ def main():
     print("ipe and infer")
     pDetectIpeBuf, ret = sdk.lyn_malloc(model.input_size)
     error_check(ret)
+    sdk.lyn_memset(pDetectIpeBuf, 0, model.input_size)
     ipe = ipeParamYolov5s6.IpeParamYolov5s6(
         model.width, model.height
     )

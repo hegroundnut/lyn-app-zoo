@@ -28,7 +28,7 @@ struct Yolov5sConfig {
   std::vector<std::string> class_names;
 };
 
-static Yolov5sConfig default_yolov5s_config = {
+static const Yolov5sConfig default_yolov5s_config = {
     {8, 16, 32},
     {{{10, 13}, {16, 30}, {33, 23}},
      {{30, 61}, {62, 45}, {59, 119}},
@@ -156,15 +156,15 @@ void yolo5Nms(std::vector<Detection> &input, float iou_threshold, int top_k,
   }
 }
 
-void tensorpostProcess(void *tensor, YoloxPostProcessInfo_t *post_info,
+void tensorpostProcess(const Yolov5sConfig &yolov5s_config, void *tensor, YoloxPostProcessInfo_t *post_info,
                        int layer, std::vector<Detection> &dets) {
   // auto *data = reinterpret_cast<uint16_t *>(tensor);
   void *data = tensor;
-  int class_num = default_yolov5s_config.class_num;
-  int stride = default_yolov5s_config.strides[layer];
-  int num_pred = default_yolov5s_config.class_num + 4 + 1;
+  int class_num = yolov5s_config.class_num;
+  int stride = yolov5s_config.strides[layer];
+  int num_pred = yolov5s_config.class_num + 4 + 1;
 
-  std::vector<int16_t> class_pred(default_yolov5s_config.class_num, 0);
+  std::vector<int16_t> class_pred(yolov5s_config.class_num, 0);
 
   double h_ratio = post_info->height * 1.0 / post_info->ori_height;
   double w_ratio = post_info->width * 1.0 / post_info->ori_width;
@@ -248,7 +248,7 @@ double confidence = half2float(objness) * half2float(cur_data[6]);
         Bbox bbox(xmin_org, ymin_org, xmax_org, ymax_org);
         dets.push_back(
             Detection((int)id, confidence, bbox,
-                      default_yolov5s_config.class_names[(int)id].c_str()));
+                      yolov5s_config.class_names[(int)id].c_str()));
       }
       data = (int16_t *)data + num_pred * post_info->anchorSize;
     }
@@ -276,29 +276,30 @@ int lynYoloxPostProcess(YoloxPostProcessInfo_t *post_info) {
   boxesInfo = post_info->boxesInfo;
 #endif
 
+  Yolov5sConfig yolov5s_config = default_yolov5s_config;
   generateClassNameAndNum(post_info->labelList,
-                          default_yolov5s_config.class_names,
-                          default_yolov5s_config.class_num);
+                          yolov5s_config.class_names,
+                          yolov5s_config.class_num);
   void *tensor0 = NULL;
   tensor0 = output_tensor;
   void *tensor1 = NULL;
-  int grid_width1 = post_info->width / default_yolov5s_config.strides[0];
-  int grid_height1 = post_info->height / default_yolov5s_config.strides[0];
+  int grid_width1 = post_info->width / yolov5s_config.strides[0];
+  int grid_height1 = post_info->height / yolov5s_config.strides[0];
   tensor1 = (int16_t *)tensor0 + 1 * post_info->anchorSize * grid_width1 *
                                      grid_height1 *
-                                     (default_yolov5s_config.class_num + 5);
+                                     (yolov5s_config.class_num + 5);
   void *tensor2 = NULL;
-  int grid_width2 = post_info->width / default_yolov5s_config.strides[1];
-  int grid_height2 = post_info->height / default_yolov5s_config.strides[1];
+  int grid_width2 = post_info->width / yolov5s_config.strides[1];
+  int grid_height2 = post_info->height / yolov5s_config.strides[1];
   tensor2 = (int16_t *)tensor1 + 1 * post_info->anchorSize * grid_width2 *
                                      grid_height2 *
-                                     (default_yolov5s_config.class_num + 5);
+                                     (yolov5s_config.class_num + 5);
   std::vector<Detection> dets;
   std::vector<Detection> det_restuls;
 
-  tensorpostProcess(tensor0, post_info, 0, dets);
-  tensorpostProcess(tensor1, post_info, 1, dets);
-  tensorpostProcess(tensor2, post_info, 2, dets);
+  tensorpostProcess(yolov5s_config, tensor0, post_info, 0, dets);
+  tensorpostProcess(yolov5s_config, tensor1, post_info, 1, dets);
+  tensorpostProcess(yolov5s_config, tensor2, post_info, 2, dets);
 
   yolo5Nms(dets, post_info->nms_threshold, post_info->nms_top_k, det_restuls,
            false);

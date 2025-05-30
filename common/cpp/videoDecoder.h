@@ -40,7 +40,10 @@ enum InputType { File, Stream };
 // 视频解码类
 class VideoDecoder {
  public:
-  VideoDecoder() : m_pThread(nullptr) {}
+  VideoDecoder() : m_pThread(nullptr) 
+  {
+    m_bQuit = false;
+  }
 
   // 根据视频路径初始化相关信息
   void Init(const std::string &inputPath, const InputType inputType,
@@ -95,15 +98,23 @@ class VideoDecoder {
   void Start(lynContext_t ctx, BlockQueue<lynFrame_t *> &frameQueue,
              FramePool &framePool) {
     if (m_pThread == nullptr) {
-      m_bQuit = false;
+      // m_bQuit = false;
       m_pThread = new std::thread(&VideoDecoder::Process, this, ctx,
                                   std::ref(frameQueue), std::ref(framePool));
     }
   }
 
   // 等待线程结束
-  void Stop() {
+  void Stop(bool bWait = true) {
     m_bQuit = true;
+
+    if (bWait) {
+      Wait();
+    }
+  }
+
+  // 等待线程结束
+  void Wait() {
     if (m_pThread != nullptr) {
       m_pThread->join();
       delete m_pThread;
@@ -203,7 +214,7 @@ class VideoDecoder {
 
     DECODE_DATA_T *pUserData = new DECODE_DATA_T();
     pUserData->pFrame = pDmxPacket;
-    CHECK_ERR(lynStreamAddAsyncCallback(
+    CHECK_ERR(lynStreamAddCallback(
         vdecSendStream,
         [](void *pUserData) -> lynError_t {
           lynError_t lRet = 0;

@@ -139,8 +139,8 @@ class IpeParamRecog(IpeParamBase):
     def set_img_info(self, width, height, format):
         ratio = width / height
         new_w = ratio * self.m_iModelHeight
-        self.resize_w = min(new_w, self.m_iModelWidth)
-        self.resize_h = self.m_iModelHeight
+        self.resize_w = int(min(new_w, self.m_iModelWidth))
+        self.resize_h = int(self.m_iModelHeight)
 
         self.pad_b = self.m_iModelHeight - self.resize_h
         self.pad_r = self.m_iModelWidth - self.resize_w

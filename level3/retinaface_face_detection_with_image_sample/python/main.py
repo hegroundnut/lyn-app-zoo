@@ -127,7 +127,7 @@ def main():
         "input_image",
         metavar="input_image",
         type=str,
-        default="../../../data/test.jpeg",
+        default="../../../data/retinaface_face_detection_with_image_sample/test.jpeg",
         help="input jpeg file path",
     )
     parser.add_argument(
@@ -353,7 +353,7 @@ def main():
             )
         )
         error_check(
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 stream,
                 lyn_free_callback,
                 [pDevDetectInfo, pDevBoxesInfo],

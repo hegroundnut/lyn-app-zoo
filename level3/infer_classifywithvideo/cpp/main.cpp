@@ -178,7 +178,7 @@ void ThreadFunc(std::string strWindowName, DEVICE_CONTEXT_T *pDevCtx, std::strin
                 delete callbackData;
                 return 0;
             };
-            lynStreamAddAsyncCallback(postStream, callback, callbackData);
+            lynStreamAddCallback(postStream, callback, callbackData);
             // 15. 根据传入的 ShowType 决定是进行视频编码还是直接显示
             if (ArgsParse::argShowType == ShowType::SaveFile) {
                 // 视频编码
@@ -200,7 +200,7 @@ void ThreadFunc(std::string strWindowName, DEVICE_CONTEXT_T *pDevCtx, std::strin
                 showData->pVdecFrame = pFrameTmp;
                 showData->pVdecFramePool = &vdecFramePool;
                 showData->windowName = strWindowName;
-                lynStreamAddAsyncCallback(postStream, showCallback, showData);
+                lynStreamAddCallback(postStream, showCallback, showData);
             } else {
                 vdecFramePool.Push(pFrameTmp->data);
             }

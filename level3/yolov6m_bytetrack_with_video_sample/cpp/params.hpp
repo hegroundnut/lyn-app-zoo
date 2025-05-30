@@ -1,5 +1,5 @@
 /**
- * @file argsParser.h
+ * @file params.hpp
  * @author SDK_TEAM
  * @brief
  * @version 0.1
@@ -16,17 +16,12 @@
  */
 #pragma once
 
-#include <lyn_api.h>
 #include <stdlib.h>
-#include <algorithm>
-#include <chrono>
-#include <iomanip>
 #include <iostream>
-#include <sstream>
 #include <string>
 #include <vector>
-#include "opencv2/opencv.hpp"
 #include "util.hpp"
+#include "CLI/CLI11.hpp"
 
 #define MAX_CHANNEL_NUM 32
 
@@ -35,116 +30,118 @@ using namespace std;
 bool argUsingJson = false;
 static std::string argJsonPath;
 static std::string argInputVideo;
-static std::string argModelPath;       // 模型路径
-static std::string argLabelFile;       // label文件路径
-static std::string argPostPluginPath;  // 后处理插件库的路径
-static std::string argOsdPluginPath;   // osd插件库的路径
+static std::string argModelPath;      // 模型路径
+static std::string argLabelFile;      // label文件路径
+static std::string argPostPluginPath; // 后处理插件库的路径
+static std::string argOsdPluginPath;  // osd插件库的路径
 static std::uint32_t argChannel = 1;  // 期望在每颗芯片上运行几个通道
 static std::vector<int> argChipsVec;  // 期望在哪些芯片上运行
 static ShowType argShowType = ShowType::DirectShow;
 static int argPrintStats;
 
-bool setChips(const char *str, char delim, std::vector<int> &chipsVec) {
+bool setChips(const char *str, char delim, std::vector<int> &chipsVec)
+{
   std::stringstream sStream(str);
   std::string token;
   chipsVec.clear();
-  try {
-    while (getline(sStream, token, delim)) {
+  try
+  {
+    while (getline(sStream, token, delim))
+    {
       chipsVec.emplace_back(stoi(token));
     }
-  } catch (...) {
+  }
+  catch (...)
+  {
     std::cout << " ERROR! " << token << " is not number!" << std::endl;
     return false;
   }
-  if (ArgsParse::checkChips(chipsVec) == false) {
+  if (ArgsParse::checkChips(chipsVec) == false)
+  {
     return false;
   }
   return true;
 }
 
-bool yolov6mByteTrackArgsParser(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-    "{input_video i | ../data/MOT16-09.mp4 | input MP4 video file path}"
-    "{device_id d | 0 | test device number which can be 0~N-1 (N is device count). eg.:0,1,2}"
-    "{channel_count c | 1 | channel count}"
-    "{post_plugin | ../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so | yolov6m post process plugin path}"
-    "{yolov6m_model m |  ../model/yolov6m/Net_0 | yolov6m model path}"
-    "{label_file l | ../common/plugin/postprocess/yolox/label/label.v5.json | yolov6m label path}"
-    "{osd_plugin | ../common/plugin/osd/lib/libOsdPlugin.so | osd plugin path}"
-    "{show_type | 0 | 0: show test file directly, 1: save test result to be a file}"
-    "{print_stats | 0 | 0: print frame rate only, 1: print more info}"
-    "{json_config | | json config path(eg: ../data/yolov6m_bytetrack_config.json).If set this param, other params will be ignored}"
-    "{help h ? |  | print help information.}";
+bool yolov6mByteTrackArgsParser(int argc, char *argv[])
+{
+  CLI::App app;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+  string strIds;
+  int showType;
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    return false;
-  }
+  app.add_option("-i,--input_video", argInputVideo, "input MP4 video file path")->default_val("../data/yolov6m_bytetrack_with_video_sample/MOT16-09.mp4");
+  app.add_option("-d,--device_id", strIds, "test device number which can be 0~N-1 (N is device count). eg.:0,1,2")->default_val("0");
+  app.add_option("-c,--channel_count", argChannel, "channel count")->default_val(1);
+  app.add_option("-p,--post_plugin", argPostPluginPath, "yolov6m post process plugin path")->default_val("../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so");
+  app.add_option("-m,--yolov6m_model", argModelPath, "yolov6m model path")->default_val("../model/yolov6m/Net_0");
+  app.add_option("-l,--label_file", argLabelFile, "yolov6m label path")->default_val("../common/plugin/postprocess/yolox/label/label.v5.json");
+  app.add_option("-o,--osd_plugin", argOsdPluginPath, "osd plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
+  app.add_option("-s,--show_type", showType, "0: show test file directly, 1: save test result to be a file")->default_val(0);
+  app.add_option("--print_stats", argPrintStats, "0: print frame rate only, 1: print more info")->default_val(0);
+  app.add_option("-j,--json_config", argJsonPath, "json config path (eg: ../data/yolov6m_bytetrack_with_video_sample/yolov6m_bytetrack_config.json). If set this param, other params will be ignored");
 
-  argJsonPath = parser.get<string>("json_config");
-  if (!argJsonPath.empty()) {
+  CLI11_PARSE(app, argc, argv);
+
+  if (!argJsonPath.empty())
+  {
     argUsingJson = true;
 
-    if (!IsFileExist(argJsonPath)) {
+    if (!IsFileExist(argJsonPath))
+    {
       cout << "error : config file is not exsit." << endl;
       return false;
     }
-  } else {
+  }
+  else
+  {
     argUsingJson = false;
-    argInputVideo = parser.get<string>("input_video");
-    string strIds = parser.get<string>("device_id");
-    if (!setChips(strIds.c_str(), ',', argChipsVec)) {
+    if (!setChips(strIds.c_str(), ',', argChipsVec))
+    {
       cout << "error : device id is not valid." << endl;
       return false;
     }
-    argChannel = parser.get<std::uint32_t>("channel_count");
-    argPostPluginPath = parser.get<string>("post_plugin");
-    argModelPath = parser.get<string>("yolov6m_model");
-    argLabelFile = parser.get<string>("label_file");
-    argOsdPluginPath = parser.get<string>("osd_plugin");
-    int showType = parser.get<int>("show_type");
-    argPrintStats = parser.get<int>("print_stats");
 
-    if (!parser.check()) {
-      parser.printErrors();
-      return false;
-    }
-
-    if (!IsFileExist(argModelPath)) {
+    if (!IsFileExist(argModelPath))
+    {
       cout << "error : yolov6m model is not exsit." << endl;
       return false;
     }
 
-    if (!IsFileExist(argLabelFile)) {
+    if (!IsFileExist(argLabelFile))
+    {
       cout << "error : label file is not exsit." << endl;
       return false;
     }
 
-    if (!IsFileExist(argPostPluginPath)) {
+    if (!IsFileExist(argPostPluginPath))
+    {
       cout << "error : post plugin is not exsit." << endl;
       return false;
     }
 
-    if (!IsFileExist(argOsdPluginPath)) {
+    if (!IsFileExist(argOsdPluginPath))
+    {
       cout << "error : osd plugin is not exsit." << endl;
       return false;
     }
 
-    if (showType < DirectShow || showType > SaveFile) {
+    if (showType < DirectShow || showType > SaveFile)
+    {
       cout << "error : show type is invalid." << endl;
       return false;
     }
 
     argShowType = (ShowType)showType;
 
-    if (argChannel > MAX_CHANNEL_NUM) {
+    if (argChannel > MAX_CHANNEL_NUM)
+    {
       argChannel = MAX_CHANNEL_NUM;
       cout << "info : channel is not more than " << MAX_CHANNEL_NUM << ", it is set to "
            << MAX_CHANNEL_NUM << endl;
-    } else if (argChannel < 1) {
+    }
+    else if (argChannel < 1)
+    {
       argChannel = 1;
       cout << "info : channel is less than 1, it is set to 1" << endl;
     }

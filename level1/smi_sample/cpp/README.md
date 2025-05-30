@@ -2,11 +2,13 @@
 
 ## 目录
 
-* [1. 程序编译](#1-程序编译)
-    * [1.1 整体编译](#11-整体编译)
-    * [1.2 单示例编译](#12-单示例编译)
-* [2. 运行](#2-运行)
-* [3. 测试结果](#3-测试结果)
+- [C++示例](#c示例)
+  - [目录](#目录)
+  - [1. 程序编译](#1-程序编译)
+    - [1.1 整体编译](#11-整体编译)
+    - [1.2 单示例编译](#12-单示例编译)
+  - [2. 运行](#2-运行)
+  - [3. 测试结果](#3-测试结果)
 
 ## 1. 程序编译
 ### 1.1 整体编译
@@ -26,13 +28,22 @@ mkdir build && cd build && cmake .. && make
 ## 2. 运行
 在bin目录下运行
 ```bash
+./smi_sample [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -d INT [0]                  lynxi device id. eg.:0 
+
 cd bin/
-./smi_sample
+./smi_sample -d 0
+
+
 ```
 
 ## 3. 测试结果
 正确执行后，在控制台上会打印如下类似的信息。
 ```bash
-driverVersion:1.17.1
-boardPowerDraw 0:15514
+driverVersion:1.21.0
+chip 0 boardPowerDraw :14.068W
 ```

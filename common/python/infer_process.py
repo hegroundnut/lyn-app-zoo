@@ -57,6 +57,7 @@ class infer_process:
         self.__demux_hdl = ""
         self.codec_para = ""
         self.__vdec_hdl = ""
+        self.venc_handle = ""
         self.__vdec_attr = sdk.lyn_vdec_attr_t()
         self.__send_queue = block_queue()
         self.__ipe_queue = block_queue()
@@ -561,6 +562,8 @@ class infer_process:
         if self.__vdec_hdl != "":
             ret = sdk.lyn_vdec_close(self.__vdec_hdl)
             common.error_check(ret, "lyn_vdec_close")
+        if self.venc_handle != "":
+            ret = sdk.lyn_venc_close(self.venc_handle)
 
         self.before_ctx_destroy()
 
@@ -835,47 +838,6 @@ def start_process(target, channel_infos, cancel_flag):
     else:
         for channel_thread in channel_threads:
             channel_thread.join()
-
-import multiprocessing
-
-def start_process_p(target, channel_infos, cancel_flag):
-    channel_processes = []
-    video_frames = []
-    
-    for channel_info in channel_infos:
-        # 使用多进程专用队列
-        video_frame = multiprocessing.Queue(10)
-        video_frames.append(video_frame)
-        
-        # 创建进程并传递参数
-        channel_process = multiprocessing.Process(
-            target=target,
-            args=(channel_info, video_frame)
-        )
-        channel_process.start()
-        channel_processes.append(channel_process)
-    
-    if channel_infos[0].show_type == 0:
-        global grid, cell_width, cell_height
-        if len(channel_infos) == 1:
-            cell_width, cell_height = 1280, 720
-        elif len(channel_infos) <= 9:
-            cell_width, cell_height = 640, 360
-        else:
-            cell_width, cell_height = 480, 270
-        channels = 3
-        row_num, col_num = get_row_col_num(len(channel_infos), cell_width, cell_height)
-        cv2.namedWindow(get_current_process_name(), cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(
-            get_current_process_name(), col_num * cell_width, row_num * cell_height
-        )
-        grid = np.zeros(
-            (row_num * cell_height, col_num * cell_width, channels), dtype=np.uint8
-        )
-        show_grid_video(video_frames, cancel_flag)
-    else:
-        for process in channel_processes:
-            process.join()
 
 def get_channel_infos(args):
     channel_infos = []

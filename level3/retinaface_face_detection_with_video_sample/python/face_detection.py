@@ -194,10 +194,10 @@ class Encoder:
                 self.venc_recv_stream, self.venc_handle, enc_packet
             )
             common.error_check(ret, "lyn_venc_get_paramsset_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 self.venc_recv_stream, save_file_cb, encode_data
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
 
         ret = sdk.lyn_venc_sendframe_async(
             self.venc_send_stream, self.venc_handle, frame
@@ -212,26 +212,27 @@ class Encoder:
         encode_data.recv_pool = self.venc_recv_pool
         encode_data.file_path = self.output_path
         encode_data.output_path = self.output_path
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_send_stream,
             free_to_pool_callback,
             [self.frame_pool, frame.data],
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
         ret = sdk.lyn_venc_recvpacket_async(
             self.venc_recv_stream, self.venc_handle, enc_packet
         )
         common.error_check(ret, "lyn_venc_recvpacket_async")
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_recv_stream, save_file_cb, encode_data
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
 
     def __del__(self):
         sdk.lyn_synchronize_stream(self.venc_recv_stream)
         sdk.lyn_synchronize_stream(self.venc_send_stream)
         sdk.lyn_destroy_stream(self.venc_recv_stream)
         sdk.lyn_destroy_stream(self.venc_send_stream)
+        sdk.lyn_venc_close(self.venc_handle)
 
 
 class OpencvWindow:
@@ -422,7 +423,7 @@ class FaceDetection:
             if reconnect:
                 cb_data = recv_cb_data()
                 cb_data.reconnect = reconnect
-                ret = sdk.lyn_stream_add_async_callback(
+                ret = sdk.lyn_stream_add_callback(
                     recv_stream, put_to_queue, [self.__recv_queue, cb_data]
                 )
                 self.__send_queue.clear()
@@ -438,10 +439,10 @@ class FaceDetection:
                 recv_stream, self.__vdec_hdl, cb_data.frame
             )
             common.error_check(ret, "lyn_vdec_recv_frame_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 recv_stream, put_to_queue, [self.__recv_queue, cb_data]
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
             if cancel_flag.value:
                 return
 
@@ -508,7 +509,7 @@ class FaceDetection:
         while not eos:
             cb_data = self.__recv_queue.take()
             if cb_data.reconnect:
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     osd_stream, put_to_queue, [self.__detect_result_queue, cb_data]
                 )
                 self.__recv_queue.clear()
@@ -521,7 +522,7 @@ class FaceDetection:
             sdk.lyn_record_event(ipe_stream, ipe_event_begin)
             ipeScrfd.calc_param(ipe_stream, cb_data.frame.data, ipe_buffer)
             sdk.lyn_record_event(ipe_stream, ipe_event_end)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 ipe_stream,
                 cal_event_cost,
                 [
@@ -541,7 +542,7 @@ class FaceDetection:
                 apu_stream, face_detect_model, ipe_buffer, apu_buffer, batch_size
             )
             sdk.lyn_record_event(apu_stream, apu_event_end)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 apu_stream,
                 cal_event_cost,
                 [
@@ -584,7 +585,7 @@ class FaceDetection:
             )
             common.error_check(ret, "lyn_plugin_run_async")
             sdk.lyn_record_event(post_stream, post_event_end)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream,
                 cal_event_cost,
                 [
@@ -594,10 +595,10 @@ class FaceDetection:
                 ],
             )
 
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [ipe_buffer_pool, ipe_buffer, "ipe_buffer"]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [apu_buffer_pool, apu_buffer, "apu_buffer"]
             )
 
@@ -695,14 +696,14 @@ class FaceDetection:
                     )
                 )
                 common.error_check(
-                    sdk.lyn_stream_add_async_callback(
+                    sdk.lyn_stream_add_callback(
                         osd_stream,
                         lyn_free_callback,
                         [pDevDetectInfo, pDevBoxesInfo],
                     )
                 )
 
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 osd_stream, put_to_queue, [self.__detect_result_queue, cb_data]
             )
 

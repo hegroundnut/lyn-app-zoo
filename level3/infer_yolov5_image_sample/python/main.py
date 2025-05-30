@@ -40,11 +40,11 @@ class decoder_attr:
 
 def usage():
     print("usage: python3 main.py")
-    print("\t -i    image path, eg: ../../../data/1.JPEG")
+    print("\t -i    image path, eg: ../../../data/infer_yolov5_image_sample/test.JPEG")
     print("\t -p    post plugin path, eg: ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so")
     print("\t -o    osd plugin path, eg: ../../../common/plugin/osd/lib/libOsdPlugin.so")
     print("\t -l    label file path, eg: ../../../common/plugin/postprocess/yolox/label/label.v5x7.json")
-    print("\t -m    model path, eg: ../../../model/yolov5s/Net_0/")
+    print("\t -m    model path, eg: ../../../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0/")
     print("\t -d    device id, default 0")
     print("\t -h    show help")
     print("\t -?    show help")
@@ -158,6 +158,7 @@ def main(attr):
         common.error_check(ret, "lyn_jpeg_decode_async")
         ret = sdk.lyn_synchronize_stream(stream)
         common.error_check(ret, "lyn_synchronize_stream")
+        sdk.lyn_free(attr_jdec.in_buf.data)
     else:
         # 6.2 软解码
         attr_jdec.in_buf.data = np_jpg_ptr
@@ -165,6 +166,7 @@ def main(attr):
         ret = sdk.lyn_image_decode_soft(attr_jdec)
         common.error_check(ret, 'lyn_image_decode_soft')
         sdk.lyn_memcpy(dec_frame_data, attr_jdec.out_buf.data, attr_jdec.out_buf.size, sdk.lyn_memcpy_dir_t.ClientToServer)
+        sdk.c_free(attr_jdec.out_buf.data)
 
     # 生成输出文件路径
     file_name, fe_name = os.path.splitext(attr.image_path)
@@ -254,8 +256,8 @@ def main(attr):
     common.error_check(ret, "apu_output lyn_malloc")
     ret = sdk.lyn_execute_model_async(apu_stream, model, ipe_out_data, apu_output, batch_size)
     common.error_check(ret, "lyn_execute_model_async")
-    ret = sdk.lyn_stream_add_async_callback(apu_stream, free_to_pool_callback, [ipe_out_data])
-    common.error_check(ret, "lyn_stream_add_async_callback")
+    ret = sdk.lyn_stream_add_callback(apu_stream, free_to_pool_callback, [ipe_out_data])
+    common.error_check(ret, "lyn_stream_add_callback")
 
     # 在 APU 推理完之后，调用 Plugin 进行后处理
     ret = sdk.lyn_record_event(apu_stream, apu_event)
@@ -320,8 +322,8 @@ def main(attr):
     )
 
     common.error_check(ret, "lyn_plugin_run_async")
-    ret = sdk.lyn_stream_add_async_callback(post_stream, free_to_pool_callback, [apu_output])
-    common.error_check(ret, "lyn_stream_add_async_callback")
+    ret = sdk.lyn_stream_add_callback(post_stream, free_to_pool_callback, [apu_output])
+    common.error_check(ret, "lyn_stream_add_callback")
 
     info_jenc.input.data = dec_frame_data
     info_jenc.output.size = input_frame_size
@@ -351,6 +353,8 @@ def main(attr):
         f.write(outdata.tobytes())
     end = time.time()
 
+    sdk.lyn_free(info_jenc.output.data)
+
     # 等待流处理完
     ret = sdk.lyn_synchronize_stream(ipe_stream)
     common.error_check(ret, "lyn_synchronize_stream")
@@ -372,6 +376,7 @@ def main(attr):
     ret = sdk.lyn_ipe_destroy_config_desc(ipe_config)
     common.error_check(ret, "lyn_ipe_destroy_config_desc")
 
+    sdk.lyn_free(dec_frame_data)
     sdk.lyn_free(boxes_info)
     sdk.lyn_free(label_info_dev)
 

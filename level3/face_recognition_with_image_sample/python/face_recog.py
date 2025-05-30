@@ -230,7 +230,7 @@ def main():
         "input_image",
         metavar="input_image",
         type=str,
-        default="../../../data/test.jpeg",
+        default="../../../data/face_recognition_with_image_sample/test.jpeg",
         help="input jpeg file path",
     )
     parser.add_argument(
@@ -247,7 +247,7 @@ def main():
         "--face_lib_config",
         metavar="face_lib_config",
         type=str,
-        default="../../../data/face_config.json",
+        default="../../../data/face_recognition_with_image_sample/face_config_py.json",
         help="input face lib config file",
     )
     parser.add_argument(
@@ -507,7 +507,7 @@ def main():
             )
             faceIndexVec.append(faceIndex)
             error_check(
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     stream,
                     lyn_free_callback,
                     [pFaceCropIpeBufOut, pFeatureIpeBuf],
@@ -561,7 +561,7 @@ def main():
 
         pHostCosineBuf_c= pythonapi.PyCapsule_GetPointer(pHostCosineBuf , None)
         error_check(
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 stream,
                 face_recog_callback,
                 [pDevCosineBuf, pHostCosineBuf_c, faceIndexVec,
@@ -611,7 +611,7 @@ def main():
             )
         )
         error_check(
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 stream,
                 lyn_free_callback,
                 [pDevBoxesInfo],
@@ -636,6 +636,7 @@ def main():
     error_check(sdk.lyn_free(face_lib_features))
     error_check(sdk.lyn_free(pDetectIpeBuf))
     error_check(sdk.lyn_free(pDevDetectApuBuf))
+    error_check(sdk.lyn_free(pDevDetectInfo))
 
     if pHostBoxesInfo.boxesnum > 0:
         error_check(sdk.lyn_free(pDevFeatureApuBuf))

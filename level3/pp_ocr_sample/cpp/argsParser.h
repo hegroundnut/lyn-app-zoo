@@ -16,64 +16,42 @@
  */
 #pragma once
 
-#include <lyn_api.h>
-#include <stdlib.h>
-#include <algorithm>
-#include <chrono>
-#include <iomanip>
-#include <iostream>
-#include <sstream>
-#include <string>
-#include <vector>
 #include "util.hpp"
-#include "opencv2/opencv.hpp"
+#include "CLI/CLI11.hpp"
+#include <iostream>
+#include <string>
 
-namespace ArgsParse {
+namespace ArgsParse
+{
 
-static std::string argDetModelPath;  // 模型路径
-static std::string argClsModelPath;  // 模型路径
-static std::string argRecModelPath;  // 模型路径
-static std::string argKeysFilePath;  // Keys文件路径
+  static std::string argDetModelPath; // 模型路径
+  static std::string argClsModelPath; // 模型路径
+  static std::string argRecModelPath; // 模型路径
+  static std::string argKeysFilePath; // Keys文件路径
 
-bool argsParser(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_video | ../data/carplate.mp4 | input MP4 video file path}"
-      "{detectModelPath m1 | ../model/paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0 | detect model path}"
-      "{detectPostPlugPath p | ../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so | detect post process plugin path}"
-      "{clsModelPath m2 | ../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 | cls ocr model path}"
-      "{recModelPath m3 | ../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0 | rec ocr model path}"
-      "{keysFilePath k | ../data/ppocr_keys_v1.txt | ppocr keys file path}"
-      "{osdPlugPath o | ../common/plugin/osd/lib/libOsdPlugin.so | osd plugin path}"
-      "{device_id d | 0 | test device number which can be 0~N-1 (N is device count), eg.:0,1,2}"
-      "{help h ? |  | print help information.}";
+  bool argsParser(int argc, char *argv[])
+  {
+    CLI::App app;
 
-  cv::CommandLineParser parser(argc, argv, keys);
+    std::string argChips;
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    exit(0);
+    app.add_option("input_image", argInputFilePath, "input jpeg file path")->default_val("../data/pp_ocr_sample/ocr_sample.jpeg");
+    app.add_option("--m1,--detectModelPath", argDetModelPath, "detect model path")->default_val("../model/paddleOCRv3_det_b1_h736_w1280_c3_iuint8_ofloat16_0000/Net_0");
+    app.add_option("-p,--detectPostPlugPath", argPostPluginPath, "detect post process plugin path")->default_val("../common/plugin/postprocess/cross_compiled_lib/libPPOcrDetectPlugin.so");
+    app.add_option("--m2,--clsModelPath", argClsModelPath, "cls ocr model path")->default_val("../model/paddleOCR_cls_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0");
+    app.add_option("--m3,--recModelPath", argRecModelPath, "rec ocr model path")->default_val("../model/paddleOCRv3_rec_b1_h48_w320_c3_iuint8_ofloat16_0000/Net_0");
+    app.add_option("-k,--keysFilePath", argKeysFilePath, "ppocr keys file path")->default_val("../data/pp_ocr_sample/ppocr_keys_v1.txt");
+    app.add_option("-o,--osdPlugPath", argOsdPluginPath, "osd plugin path")->default_val("../common/plugin/osd/lib/libOsdPlugin.so");
+    app.add_option("-d,--device_id", argChips, "test device number which can be 0~N-1 (N is device count), eg.:0,1,2")->default_val("0");
+
+    CLI11_PARSE(app, argc, argv);
+
+    if (!setChips(argChips.c_str(), ','))
+    {
+      return false;
+    }
+
+    return true;
   }
 
-  argInputFilePath = parser.get<std::string>(0);
-  std::string argChips = parser.get<std::string>("device_id");
-  argDetModelPath = parser.get<std::string>("detectModelPath");
-  argClsModelPath = parser.get<std::string>("clsModelPath");
-  argRecModelPath = parser.get<std::string>("recModelPath");
-  argKeysFilePath = parser.get<std::string>("keysFilePath");
-  argPostPluginPath = parser.get<std::string>("detectPostPlugPath");
-  argOsdPluginPath = parser.get<std::string>("osdPlugPath");
-
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
-
-  if (!setChips(argChips.c_str(), ',')) {
-    return false;
-  }
-
-  return true;
-}
-
-}  // namespace ArgsParse
+} // namespace ArgsParse

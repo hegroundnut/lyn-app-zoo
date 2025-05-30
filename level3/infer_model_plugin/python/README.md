@@ -1,13 +1,14 @@
-# sample_model_plugin示例
+# infer_model_plugin示例
 
 ## 目录
 
-- [python示例](#python示例)
+- [infer\_model\_plugin示例](#infer_model_plugin示例)
   - [目录](#目录)
-  - [1. 功能描述](#1-功能描述)
-  - [2. 原理介绍](#2-原理介绍)
-  - [3. 说明](#3-说明)
-  - [4. 运行](#4-运行)
+  - [功能描述](#功能描述)
+  - [原理介绍](#原理介绍)
+  - [说明](#说明)
+  - [运行环境](#运行环境)
+  - [运行](#运行)
 
 
 ## 功能描述
@@ -21,13 +22,22 @@ sample 演示如何使用 APU 完成一个推理任务，展示了yolov5和resen
 
 
 ## 说明
-本 sample 需要输入视频数据和模型文件，视频在工程目录 `data/MOT16-09.mp4`。本 sample 需要使用 lyngor 编译器编译出来的 yolov5 模型，模型位于 `models/yolov5s/Net_0`。本 sample 需要编译好的 plugin 动态库，如何使用 Plugin 详见《LynARMPlugin开发指南》。
+本 sample 需要输入视频数据和模型文件，视频在工程目录 `data/infer_model_plugin/MOT16-09.mp4`。本 sample 需要使用 lyngor 编译器编译出来的 yolov5 模型，模型位于 `model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0`。本 sample 需要编译好的 plugin 动态库，如何使用 Plugin 详见《LynARMPlugin开发指南》。
+
+
+## 运行环境
+
+安装pylynchipsdk，此处以python3.6和lynsdk1.17.0为例，具体请查看/usr/local/lynxi/sdk/pysdk/whl/下.whl文件。
+
+```bash
+pip install /usr/local/lynxi/sdk/pysdk/whl/pylynchipsdk-1.17.0-py36-none-linux_x86_64.whl
+```
+
 
 ## 运行
 使用命令：
 ```sh
  python3 main.py -m model_path -i input_path -p post_plugin -o osd_plugin -l label_file -d device_num -s show_type -c channel_num  -n class_name
- 或者python3 infer_yolov5.py -j config_file
 ```
 - model_path 为 yolov5 模型文件
 - input_path 为输入视频文件或在线流地址
@@ -42,10 +52,9 @@ sample 演示如何使用 APU 完成一个推理任务，展示了yolov5和resen
 - 在保存为文件（-s 1或者-s 2）时，文件的输出路径同视频的输入路径相同，并以input_path_{device_id}_{channel_id}的方式命名
 比如
 ```
-在线显示：
-python3 ./main.py -i ../../../data/MOT16-09.mp4 -d 0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so  -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../models/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -s 1 -c 2
-存储为文件：
-python3 ./main.py -i ../../../data/MOT16-09.mp4 -d 0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so  -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../models/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -s 1 -c 1
-保存推理的box信息到json文件：
-python3 ./main.py -i ../../../data/MOT16-09.mp4 -d 0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so  -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../models/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -s 2 -c 1
+yolov5:
+python3 ./main.py -i ../../../data/infer_model_plugin/MOT16-09.mp4 -d 0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so  -l ../../../common/plugin/postprocess/yolox/label/label.v5x7.json -m ../../../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_x7_quant/Net_0 -s 0 -c 1
+
+resent50:
+python3 ./main.py -i ../../../data/infer_model_plugin/imagenet-20-15-h265.mp4 -d 0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libResNet50Plugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -m ../../../model/resnet50_b1_h224_w224_c3_iuint8_ofloat16_0000/Net_0 -s 0 -c 1
 ```

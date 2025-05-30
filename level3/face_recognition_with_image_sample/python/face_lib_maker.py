@@ -120,7 +120,7 @@ def main():
             )
 
             error_check(
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     stream,
                     write_callback,
                     [p_host_infer_buf_out, f, model_info.output_size],

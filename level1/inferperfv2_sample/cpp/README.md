@@ -37,8 +37,23 @@ mkdir build && cd build && cmake .. && make
 在bin目录下运行
 
 ```bash
+./inferperfv2_sample [OPTIONS]
+
+
+OPTIONS:
+  -h,     --help              Print this help message and exit 
+  -m TEXT REQUIRED            model path 
+  -f INT REQUIRED             frame count 
+  -i TEXT                     input MP4 video file path 
+  -o TEXT                     output file path 
+  -b INT [1]                  batch size 
+  -d INT [0]                  lynxi device id. eg.:0 
+  -w INT [0]                  width 
+  -y INT [0]                  height 
+
+
 cd bin/
-./inferperfv2_sample models/yolov5s/Net_0/ 1000
+./inferperfv2_sample -m ../model/yolov5s_b1_h640_w640_c3_iuint8_ofloat16_0000_quant/Net_0 -f 1000
 ```
 
 ## 3. 测试结果
@@ -46,7 +61,6 @@ cd bin/
 正确执行后，在控制台上会打印如下类似的信息。
 
 ```bash
-usage: ./bin/inferperfv2_sample modelPath repeat_times [-v deviceid]  [-i input] [-o output] [-y height width] [-b batchsize]
 TK_Info: =========== execute 100 times start...
   start_time 2024-04-19 14:49:55:056430
     end_time 2024-04-19 14:49:55:562742

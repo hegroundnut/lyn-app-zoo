@@ -44,7 +44,7 @@ optional arguments:
   -s SHOW_TYPE, --show_type SHOW_TYPE
                         0: show test file directly, 1: save test result to be a file, 2: only save apu + postProcess
   --config_file CONFIG_FILE
-                        json config path(eg: ../../../data/face_detection_config.json). If set this param, other params will be ignored
+                        json config path(eg: ../../../data/retinaface_face_detection_with_video_sample/retinaface_face_config.json). If set this param, other params will be ignored
 ```
 
 在本sample的python目录中执行

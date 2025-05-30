@@ -26,46 +26,42 @@
 #include <string>
 #include <vector>
 #include "util.hpp"
-#include "opencv2/opencv.hpp"
+#include "CLI/CLI11.hpp" // 引入 CLI11 头文件
 
-namespace ArgsParse {
+namespace ArgsParse
+{
+    bool lenetArgsParser(int argc, char *argv[])
+    {
+        // 创建 CLI11 应用程序实例
+        CLI::App app;
 
-bool lenetArgsParser(int argc, char *argv[]) {
-  // get params
-  const char *keys =
-      "{@input_video | ../data/Number.mp4 | input MP4 video file path}"
-      "{modelPath m | ../model/lenet/Net_0 | lenet model path}"
-      "{postPlugPath p | ../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so | lenet post process plugin path}"
-      "{device_id d | 0 | test device number which can be 0~N-1 (N is device count), eg.:0,1,2}"
-      "{channelCount c | 1 | process channel count}"
-      "{showType s | 1 | 0: show test file directly, 1: save test result to be a file}"
-      "{help h ? |  | print help information.}";
+        // 定义参数
+        argInputFilePath = "../data/lenet_classify_ipeapu_time/Number.mp4";
+        argModelPath = "../model/lenet/Net_0";
+        argPostPluginPath = "../common/plugin/postprocess/cross_compiled_lib/libLenetPlugin.so";
+        argChannel = 1;
+        int showType = 1;
+        std::string device_id = "0";
 
-  cv::CommandLineParser parser(argc, argv, keys);
+        // 添加选项
+        app.add_option("input_video", argInputFilePath, "input MP4 video file path")->default_val(argInputFilePath);
+        app.add_option("-m,--modelPath", argModelPath, "lenet model path")->default_val(argModelPath);
+        app.add_option("-p,--postPlugPath", argPostPluginPath, "lenet post process plugin path")->default_val(argPostPluginPath);
+        app.add_option("-d,--device_id", device_id, "test device number which can be 0~N-1 (N is device count), eg.:0,1,2")->default_val(device_id);
+        app.add_option("-c,--channelCount", argChannel, "process channel count")->default_val(argChannel);
+        app.add_option("-s,--showType", showType, "0: show test file directly, 1: save test result to be a file")->default_val(showType);
 
-  if (parser.has("help")) {
-    parser.printMessage();
-    exit(0);
-  }
+        // 解析命令行参数
+        CLI11_PARSE(app, argc, argv);
 
-  argInputFilePath = parser.get<std::string>(0);
-  std::string argChips = parser.get<std::string>("device_id");
-  argModelPath = parser.get<std::string>("modelPath");
-  argPostPluginPath = parser.get<std::string>("postPlugPath");
-  argChannel = parser.get<int>("channelCount");
-  int showType = parser.get<int>("showType");
+        // 这里可以添加其他逻辑，例如设置芯片和显示类型等
+        if (!setChips(device_id.c_str(), ','))
+        {
+            return false;
+        }
 
-  if (!parser.check()) {
-    parser.printErrors();
-    return false;
-  }
+        setShowType(showType);
+        return true;
+    }
 
-  if (!setChips(argChips.c_str(), ',')) {
-    return false;
-  }
-
-  setShowType(showType);
-  return true;
-}
-
-}  // namespace ArgsParse
+} // namespace ArgsParse

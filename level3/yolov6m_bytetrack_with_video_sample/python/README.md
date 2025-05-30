@@ -50,7 +50,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -m yolov6m/Net_0 -i test.mp4 -p libYolov5X7PostPlugin.so -o libOsdPlugin.so -l label.v5x7.json -d 0 -c 1 -s 1
+python3 main.py -m ../../../model/yolov6m/Net_0 -i ../../../data/yolov6m_bytetrack_with_video_sample/MOT16-09.mp4 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov5X7PostPlugin.so -o ../../../common/plugin/osd/lib/libOsdPlugin.so -l ../../../common/plugin/postprocess/yolox/label/label.v5.json -d 0 -c 1 -s 1
 
 ```
 

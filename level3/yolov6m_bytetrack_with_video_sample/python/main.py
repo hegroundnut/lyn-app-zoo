@@ -368,12 +368,12 @@ class yolov5(infer_process):
                 )
             )
 
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.plugin_stream,
             free_to_pool_callback,
             [self.apu_output_mem_pool, apu_output_data],
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
 
     def run(self, attr: infer_process_attr):
         super().run(attr)
@@ -465,14 +465,14 @@ if __name__ == "__main__":
     argparser.add_argument(
         "-m",
         "--model_path",
-        default="../../../../yolov6_track/model/yolov6m/Net_0/",
+        default="../../../model/yolov6m/Net_0/",
         type=str,
         help="model file path",
     )
     argparser.add_argument(
         "-i",
         "--input_path",
-        default="../../../../yolov6_track/data/test.mp4",
+        default="../../../data/yolov6m_bytetrack_with_video_sample/MOT16-09.mp4",
         type=str,
         help="input video path or stream url",
     )

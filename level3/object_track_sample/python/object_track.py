@@ -142,10 +142,10 @@ class Encoder:
                 self.venc_recv_stream, self.venc_handle, enc_packet
             )
             common.error_check(ret, "lyn_venc_get_paramsset_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 self.venc_recv_stream, save_file_cb, encode_data
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
 
         ret = sdk.lyn_venc_sendframe_async(
             self.venc_send_stream, self.venc_handle, frame
@@ -160,26 +160,28 @@ class Encoder:
         encode_data.recv_pool = self.venc_recv_pool
         encode_data.file_path = self.output_path
         encode_data.output_path = self.output_path
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_send_stream,
             free_to_pool_callback,
             [self.frame_pool, frame.data],
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
         ret = sdk.lyn_venc_recvpacket_async(
             self.venc_recv_stream, self.venc_handle, enc_packet
         )
         common.error_check(ret, "lyn_venc_recvpacket_async")
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.venc_recv_stream, save_file_cb, encode_data
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
 
     def __del__(self):
         sdk.lyn_synchronize_stream(self.venc_recv_stream)
         sdk.lyn_synchronize_stream(self.venc_send_stream)
         sdk.lyn_destroy_stream(self.venc_recv_stream)
         sdk.lyn_destroy_stream(self.venc_send_stream)
+        sdk.lyn_venc_close(self.venc_handle)
+        
 
 
 class OpencvWindow:
@@ -227,6 +229,8 @@ class ObjectTrack:
         self.detect_model_path = ""
         self.track_model_path = ""
         self.osd_plugin = ""
+        self.__demux_hdl = ""
+        self.__vdec_hdl = ""
         self.MAX_BATCH = 20
 
     def init(self):
@@ -372,7 +376,7 @@ class ObjectTrack:
             if reconnect:
                 cb_data = recv_cb_data()
                 cb_data.reconnect = reconnect
-                ret = sdk.lyn_stream_add_async_callback(
+                ret = sdk.lyn_stream_add_callback(
                     recv_stream, put_to_queue, [self.__recv_queue, cb_data]
                 )
                 self.__send_queue.clear()
@@ -388,10 +392,10 @@ class ObjectTrack:
                 recv_stream, self.__vdec_hdl, cb_data.frame
             )
             common.error_check(ret, "lyn_vdec_recv_frame_async")
-            ret = sdk.lyn_stream_add_async_callback(
+            ret = sdk.lyn_stream_add_callback(
                 recv_stream, put_to_queue, [self.__recv_queue, cb_data]
             )
-            common.error_check(ret, "lyn_stream_add_async_callback")
+            common.error_check(ret, "lyn_stream_add_callback")
             if cancel_flag.value:
                 return
 
@@ -524,7 +528,7 @@ class ObjectTrack:
             if cb_data.reconnect:
                 df = detect_frame()
                 df.reconnect = cb_data.reconnect
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, put_to_queue, [self.__detect_result_queue, df]
                 )
                 self.__recv_queue.clear()
@@ -581,13 +585,13 @@ class ObjectTrack:
 
             sdk.lyn_record_event(plugin_stream, plugin_event)
             sdk.lyn_stream_wait_event(post_stream, plugin_event)
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, self.detect_callback, [cb_data.frame, boxes_info]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [ipe_buffer_pool, ipe_buffer]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffer, [apu_buffer_pool, apu_buffer]
             )
             common.print_frame_rate(f"{self.device_id}_{self.channel_id}")
@@ -652,11 +656,23 @@ class ObjectTrack:
             sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
         )
         eos = False
+        
+        thread_id = threading.get_native_id()
+        thread_id_int64 = struct.pack('q', thread_id)
+        thread_id_int64_data = thread_id_int64
+        sdk.lyn_plugin_run_async(
+                    osd_stream,
+                    self.plugin2,
+                    "lynCreateTracker",
+                    thread_id_int64_data,
+                    len(thread_id_int64_data),
+                )
+        
         while not eos:
             cb_data: detect_frame = self.__detect_result_queue.take()
             eos = cb_data.frame.eos
             if cb_data.reconnect:
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, put_to_queue, [self.__recognize_result_queue, cb_data]
                 )
                 self.__detect_result_queue.clear()
@@ -714,7 +730,8 @@ class ObjectTrack:
                 target_box_ptr = pythonapi.PyCapsule_GetPointer(target_box, None)
 
                 deepsort_para = struct.pack(
-                    "1i2P2i3P",
+                    "q1i2P2i3P",
+                    thread_id,
                     apu_output_size * batch_size,
                     apu_buffer_addr_ptr,
                     boxes_info_ptr,
@@ -758,23 +775,32 @@ class ObjectTrack:
 
                 sdk.lyn_record_event(osd_stream, osd_event)
                 sdk.lyn_stream_wait_event(post_stream, osd_event)
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, return_buffers, [apu_buffer_pool, [apu_buffer]]
                 )
-                sdk.lyn_stream_add_async_callback(
+                sdk.lyn_stream_add_callback(
                     post_stream, free_device_memory, target_box
                 )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, return_buffers, [ipe_buffer_pool, [ipe_buffer]]
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, free_device_memory, cb_data.device_box_info
             )
-            sdk.lyn_stream_add_async_callback(
+            sdk.lyn_stream_add_callback(
                 post_stream, put_to_queue, [self.__recognize_result_queue, cb_data]
             )
             if cancel_flag.value:
                 break
+            
+        sdk.lyn_plugin_run_async(
+                    osd_stream,
+                    self.plugin2,
+                    "lynDestroyTracker",
+                    thread_id_int64_data,
+                    len(thread_id_int64_data),
+                )
+        
         sdk.lyn_synchronize_stream(ipe_stream)
         sdk.lyn_synchronize_stream(apu_stream)
         sdk.lyn_synchronize_stream(osd_stream)

@@ -175,12 +175,12 @@ class yolov3(infer_process):
                 )
             )
 
-        ret = sdk.lyn_stream_add_async_callback(
+        ret = sdk.lyn_stream_add_callback(
             self.plugin_stream,
             free_to_pool_callback,
             [self.apu_output_mem_pool, apu_output_data],
         )
-        common.error_check(ret, "lyn_stream_add_async_callback")
+        common.error_check(ret, "lyn_stream_add_callback")
 
     def run(self, attr: infer_process_attr):
         super().run(attr)
@@ -244,11 +244,9 @@ if __name__ == "__main__":
     argparser.add_argument(
         "-c", "--channel_num", type=int, default=1, help="channel_num"
     )
-    argparser.add_argument(
-        "-j", "--config_file", type=str, default=None, help="config path"
-    )
 
     signal.signal(signal.SIGINT, cancel_process)
     args = argparser.parse_args()
+    args.config_file = None
     channel_infos = get_channel_infos(args)
     start_process(main, channel_infos, cancel_flag)

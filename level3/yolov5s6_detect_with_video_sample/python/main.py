@@ -295,11 +295,9 @@ if __name__ == "__main__":
     argparser.add_argument(
         "-c", "--channel_num", type=int, default=1, help="channel_num"
     )
-    argparser.add_argument(
-        "-j", "--config_file", type=str, default=None, help="config path"
-    )
 
     signal.signal(signal.SIGINT, cancel_process)
     args = argparser.parse_args()
+    args.config_file = None
     channel_infos = get_channel_infos(args)
     start_process(main, channel_infos, cancel_flag)
