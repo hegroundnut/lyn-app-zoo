@@ -37,6 +37,7 @@ cancel_flag = multiprocessing.Value("b", False)
 pythonapi.PyCapsule_GetPointer.restype = c_void_p
 pythonapi.PyCapsule_GetPointer.argtypes = [py_object, c_char_p]
 
+UINT8_PTR = ctypes.POINTER(ctypes.c_uint8)
 
 def save_boxinfo_cb(params):
     output_path = params[0]
@@ -199,11 +200,17 @@ class yolov8(infer_process):
             )
             common.error_check(ret)
 
-            buffer = ctypes.cast(seg_box_info.maskData, ctypes.POINTER(ctypes.c_uint8 * seg_box_info.maskDataLen)).contents
+            addr = ctypes.addressof(ctypes.cast(seg_box_info.maskData, UINT8_PTR).contents)
             mask_data_np = np.frombuffer(
-                buffer,
-                dtype=np.uint8,
+                (ctypes.c_byte * seg_box_info.maskDataLen).from_address(addr), 
+                dtype=np.uint8
             )
+
+            # buffer = ctypes.cast(seg_box_info.maskData, ctypes.POINTER(ctypes.c_uint8 * seg_box_info.maskDataLen)).contents
+            # mask_data_np = np.frombuffer(
+            #     buffer,
+            #     dtype=np.uint8,
+            # )
 
             mask_data_ptr_host = sdk.lyn_numpy_to_ptr(mask_data_np)
 

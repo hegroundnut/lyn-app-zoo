@@ -43,6 +43,10 @@ def main(args, video_frame) -> None:
             common.change_file_extension(args.input_video, ".264"),
             f"_device_{args.device_id}_channel_{args.channel_id}",
         )
+        if args.input_video.startswith("rtsp://"):
+            from pathlib import Path
+            BASE_DIR = Path(__file__).resolve().parent.parent
+            worker.output_path = f"{BASE_DIR.name}_device_{args.device_id}_channel_{args.channel_id}.264"
     elif args.show_type == 2:
         worker.output_path = common.append_text_to_filename(
             common.change_file_extension(args.input_video, "_BoxInfo.json"),

@@ -103,7 +103,7 @@ def process_cv2_inputs(frames):
     pathway_inputs = pack_pathway_output(inputs)
     
     # Add batch dimension: (C, T, H, W) -> (1, C, T, H, W)
-    return [np.expand_dims(x, axis=0) for x in pathway_inputs]
+    return [np.expand_dims(x, axis=0).transpose(0,2,3,4,1) for x in pathway_inputs]
 
 def dump_box_json(output_path, c_box):
     if c_box.boxesnum <= 0:
@@ -699,6 +699,7 @@ class Recognition:
             self.osd_stream, free_to_pool_callback, [self.frame_pool_copy, d.frame.data]
         ))
 
+        sdk.lyn_synchronize_stream(self.osd_stream)
         d.frame.data = decoder_frame_pool_data
 
         sdk.lyn_stream_add_callback(
@@ -798,7 +799,7 @@ class Recognition:
             n = min(boxes_with_index.shape[0], model_desc.inputTensorAttrArray[0].dims[0])
             boxes_padded[:n] = boxes_with_index[:n]
 
-            buffer_shape = [model_desc.inputTensorAttrArray[0].dims[0], model_input_img_w, model_input_img_h, model_input_img_c]
+            buffer_shape = [model_desc.inputTensorAttrArray[0].dims[0], model_input_img_h, model_input_img_w, model_input_img_c]
             host_buffers = np.empty(buffer_shape, dtype=np.uint8)
 
             ipe_buffer = ipe_buffer_pool.pop()

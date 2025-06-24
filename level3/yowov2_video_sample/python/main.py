@@ -196,7 +196,8 @@ class yowov2(infer_process):
 
                 target_seek = sdk.lyn_addr_seek(target_seek, self.ipe_output_size)
 
-            ret = sdk.lyn_memcpy(
+            ret = sdk.lyn_memcpy_async(
+                self.apu_stream,
                 source_seek, #最后一个填充新的
                 ipe_out_data,
                 self.ipe_output_size,
