@@ -448,6 +448,7 @@ struct Channel {
     if (argShowType != OnlyApu) {
       CHECK_ERR(lynPluginUnregister(osdPlugin));  // Unregister plugin
     }
+    delete[] pHostApuOutData;
     CHECK_ERR(lynFree(pDevBoxesInfo));
     delete post_info.boxesInfo;
     CHECK_ERR(lynFree(pDevImgBgr));

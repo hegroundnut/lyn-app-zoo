@@ -305,7 +305,7 @@ def main():
         boxes_info_ptr,
         info_ori.output.width,
         info_ori.output.height,
-        sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+        int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
         frame_data_ptr,
         24,
         4,

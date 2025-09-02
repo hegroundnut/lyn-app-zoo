@@ -40,6 +40,60 @@ import ipeParamYolov8
 pythonapi.PyCapsule_GetPointer.restype = c_void_p
 pythonapi.PyCapsule_GetPointer.argtypes = [py_object, c_char_p]
 
+import cv2
+import numpy as np
+import pdb
+
+def nv12_to_bgr(host_img, width, height):
+    """
+    将NV12格式的图像数据转换为BGR格式
+    
+    参数:
+        host_img: 包含NV12格式图像数据的numpy数组或字节数组
+        width: 图像宽度
+        height: 图像高度
+        
+    返回:
+        BGR格式的OpenCV图像(numpy数组)
+    """
+    host_img = np.frombuffer(host_img, dtype=np.uint8)
+    
+    nv12 = host_img.reshape(height * 3 // 2, width)
+    
+    bgr = cv2.cvtColor(nv12, cv2.COLOR_YUV2BGR_NV12)
+    
+    return bgr
+
+def bgr_to_nv12(host_img, width, height):
+    # 创建BGR图像
+    bgr = np.reshape(host_img, (height, width, 3))
+    
+    # 转换为YUV_I420格式
+    yuv = cv2.cvtColor(bgr, cv2.COLOR_BGR2YUV_I420)
+    
+    # 创建NV12缓冲区
+    nv12_buffer = np.zeros(width * height * 3 // 2, dtype=np.uint8)
+    
+    # 将yuv转换为一维数组以便处理
+    yuv_flat = yuv.flatten()
+    
+    # 复制Y平面数据
+    nv12_buffer[:width * height] = yuv_flat[:width * height]
+    
+    # 重新排列UV平面
+    uv_dst_idx = width * height
+    u_src_idx = width * height
+    v_src_idx = u_src_idx + (width * height) // 4
+    
+    # 交错排列U和V
+    for i in range((width * height) // 4):
+        nv12_buffer[uv_dst_idx] = yuv_flat[u_src_idx]
+        nv12_buffer[uv_dst_idx + 1] = yuv_flat[v_src_idx]
+        uv_dst_idx += 2
+        u_src_idx += 1
+        v_src_idx += 1
+    
+    return nv12_buffer
 
 def main():
     parser = argparse.ArgumentParser(description="yolov8 segment")
@@ -120,7 +174,7 @@ def main():
     print("image decode")
 
     image_dec = image_decoder.ImageDecoder()
-    image_dec.init(input_file, False)
+    image_dec.init(input_file, True, True)
     img_info = image_dec.get_image_dec_info()
 
     # 同步解码图片到 Device 侧
@@ -271,7 +325,7 @@ def main():
             seg_box_apu_ptr_c,
             img_info.output.width,
             img_info.output.height,
-            sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+            int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
             decodeImg_data_ptr,
             24,
             4,
@@ -289,13 +343,22 @@ def main():
         imgBgrSize = img_info.output.width * img_info.output.height * 3
         img_bgr_p, ret = sdk.lyn_malloc(imgBgrSize)
         error_check(ret)
-        ipe_bgr = ipeParamYolov8.IpeParamC2C(sdk.lyn_pixel_format_t.LYN_PIX_FMT_BGR24)
-        ipe_bgr.set_img_info(
-            img_info.output.width,
-            img_info.output.height,
-            sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
-        )
-        ipe_bgr.calc_param(stream, decode_img.data, img_bgr_p)
+        if (img_info.output.width <= 1920) and (img_info.output.height <= 1080):
+            ipe_bgr = ipeParamYolov8.IpeParamC2C(sdk.lyn_pixel_format_t.LYN_PIX_FMT_BGR24)
+            ipe_bgr.set_img_info(
+                img_info.output.width,
+                img_info.output.height,
+                sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+            )
+            ipe_bgr.calc_param(stream, decode_img.data, img_bgr_p)
+        else:
+            hostImg = np.zeros(decode_img.size, dtype=np.uint8)
+            hostImg_ptr = sdk.lyn_numpy_to_ptr(hostImg)
+            error_check(sdk.lyn_memcpy(hostImg_ptr, decode_img.data, decode_img.size, sdk.lyn_memcpy_dir_t.ServerToClient))
+            bgr = nv12_to_bgr(hostImg, img_info.output.width, img_info.output.height)
+            bgr_ptr = sdk.lyn_numpy_to_ptr(bgr)
+            error_check(sdk.lyn_memcpy(img_bgr_p, bgr_ptr, bgr.size, sdk.lyn_memcpy_dir_t.ClientToServer))
+            hostImg = None
 
         img_bgr_p_c = pythonapi.PyCapsule_GetPointer(img_bgr_p, None)
         dev_mask_data_c = pythonapi.PyCapsule_GetPointer(dev_mask_data, None)
@@ -318,15 +381,25 @@ def main():
             )
         )
 
-        ipe_nv12 = ipeParamYolov8.IpeParamC2C(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12)
-        ipe_nv12.set_img_info(
-            img_info.output.width,
-            img_info.output.height,
-            sdk.lyn_pixel_format_t.LYN_PIX_FMT_BGR24,
-        )
-        ipe_nv12.calc_param(stream, img_bgr_p, decode_img.data)
-
-    error_check(sdk.lyn_synchronize_stream(stream))
+        if (img_info.output.width <= 1920) and (img_info.output.height <= 1080):
+            ipe_nv12 = ipeParamYolov8.IpeParamC2C(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12)
+            ipe_nv12.set_img_info(
+                img_info.output.width,
+                img_info.output.height,
+                sdk.lyn_pixel_format_t.LYN_PIX_FMT_BGR24,
+            )
+            ipe_nv12.calc_param(stream, img_bgr_p, decode_img.data)
+            error_check(sdk.lyn_synchronize_stream(stream))
+        else:
+            error_check(sdk.lyn_synchronize_stream(stream))
+            host_img = np.zeros(imgBgrSize, dtype=np.uint8)
+            host_img_ptr = sdk.lyn_numpy_to_ptr(host_img)
+            error_check(sdk.lyn_memcpy(host_img_ptr, img_bgr_p, imgBgrSize, sdk.lyn_memcpy_dir_t.ServerToClient))
+            nv12 = bgr_to_nv12(host_img, img_info.output.width, img_info.output.height)
+            nv12_ptr = sdk.lyn_numpy_to_ptr(nv12)
+            error_check(sdk.lyn_memcpy(decode_img.data, nv12_ptr, img_info.output.predict_buf_size, sdk.lyn_memcpy_dir_t.ClientToServer))
+            host_img = None
+            nv12 = None
 
     print("save new image")
     encoder = image_encoder.ImageEncoder()
@@ -334,8 +407,9 @@ def main():
 
     ipeYolov8.destory()
     if has_mask:
-        ipe_bgr.destory()
-        ipe_nv12.destory()
+        if (img_info.output.width <= 1920) and (img_info.output.height <= 1080):
+            ipe_bgr.destory()
+            ipe_nv12.destory()
         error_check(sdk.lyn_free(dev_mask_data))
         error_check(sdk.lyn_free(img_bgr_p))
 

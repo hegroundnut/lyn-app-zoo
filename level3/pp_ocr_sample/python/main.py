@@ -523,7 +523,7 @@ def main():
             osd_data_dev_ptr,
             imgInfo.output.width,
             imgInfo.output.height,
-            sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+            int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
             decodeImg_data_ptr,
             24,
             4,

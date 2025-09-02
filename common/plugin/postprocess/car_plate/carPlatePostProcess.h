@@ -60,14 +60,10 @@ typedef struct {
 /**
  * @brief 模型推理结果转换成DetectionResult
  *
- * @param[in] cfg 模型配置
  * @param[in] post_info yolov后处理信息
- * @param[in] pFilter 过滤id序列
- * @param[in] filterNum 过滤id序列包含个数
  * @return 推理结果
  */
-int carPlateDetectPostProcess(YoloPostProcessInfo_t *post_info,
-                              int *pFilter = nullptr, int filterNum = 0);
+int carPlateDetectPostProcess(YoloPostProcessInfo_t *post_info);
 
 int carPlateRecogPostProcess(PlateRecogPostProcessInfo_t *post_info);
 #ifdef __cplusplus

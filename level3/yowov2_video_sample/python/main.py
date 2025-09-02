@@ -284,7 +284,7 @@ class yowov2(infer_process):
                 box_apu_ptr_c,
                 self.codec_para.width,
                 self.codec_para.height,
-                sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+                int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
                 frame_data_ptr,
                 24,
                 4,

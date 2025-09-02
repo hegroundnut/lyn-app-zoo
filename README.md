@@ -11,7 +11,6 @@ LynAppZoo提供的例子从易到难分为`level1`、`level2`、`level3`三个�
 
 | level1                                                                              | 说明                        | 编程语言 |
 | ----------------------------------------------------------------------------------- | --------------------------- | -------- |
-| [decode_framerate](./level1/decode_framerate/README.md)                             | 获取视频解码帧率            | C++      |
 | [inferperfv2_sample](./level1/inferperfv2_sample/README.md)                         | 获取模型运行帧率            | C++      |
 | [smi_sample](./level1/smi_sample/README.md)                                         | smi接口测试                 | C++      |
 | [stop_decode_demo](./level1/stop_decode_demo/README.md)                             | 视频解码过程中停止功能      | Python   |
@@ -34,13 +33,9 @@ LynAppZoo提供的例子从易到难分为`level1`、`level2`、`level3`三个�
 | [analyze_box_sample](./level3/analyze_box_sample/README.md)                                                   | yolov5全流程，读取和筛选box            | Python     | yolov5                                            |
 | [face_recognition_with_image_sample](./level3/face_recognition_with_image_sample/README.md)                   | 图片输入输出的人脸识别 + 人脸库生成    | C++/Python | scrfd或retinaface模型 + w600k_mbf模型             |
 | [face_recognition_with_video_sample](./level3/face_recognition_with_video_sample/README.md)                   | 视频输入输出的人脸识别                 | C++/Python | scrfd或retinaface模型 + w600k_mbf模型             |
-| [infer_classifywithvideo](./level3/infer_classifywithvideo/README.md)                                         | 视频输入的分类检测全流程示例           | C++        | lenet                                             |
 | [infer_model_plugin](./level3/infer_model_plugin/README.md)                                                   | 视频输入的分类/目标检测全流程示例      | C++/Python | yolov5或resent50                                  |
 | [infer_yolov5_image_sample](./level3/infer_yolov5_image_sample/README.md)                                     | 图片输入的目标检测全流程示例           | Python     | yolov5                                            |
-| [infer_yolov5_mp4_sample](./level3/infer_yolov5_mp4_sample/README.md)                                         | 视频输入的目标检测全流程示例           | Python     | yolov5                                            |
 | [lenet_classify_ipeapu_time](./level3/lenet_classify_ipeapu_time/README.md)                                   | 测试分类全流程中的IPE和APU的运行时间   | C++        | lenet                                             |
-| [mulchan_yolo5s_thread_sample](./level3/mulchan_yolo5s_thread_sample/README.md)                               | python多线程目标检测全流程示例         | Python     | yolov5                                            |
-| [multi_channel_infer_yolov5_sample](./level3/multi_channel_infer_yolov5_sample/README.md)                     | python多进程目标检测全流程示例         | Python     | yolov5                                            |
 | [multiple_input_output_model_infer_sample](./level3/multiple_input_output_model_infer_sample/README.md)       | python多输入多输出模型的推理示例       | Python     | pspnet_hrnet                                      |
 | [object_track_sample](./level3/object_track_sample/README.md)                                                 | 多目标跟踪示例                         | C++/Python | yolov5 + deepsort                                 |
 | [opencv_yolov5_detect_with_image_sample](./level3/opencv_yolov5_detect_with_image_sample/README.md)           | 使用opencv进行图片解码的目标检测全流程 | C++        | yolov5                                            |
@@ -63,6 +58,7 @@ LynAppZoo提供的例子从易到难分为`level1`、`level2`、`level3`三个�
 | [slowfast_video_sample](./level3/slowfast_video_sample/README.md)                                             | 视频输入输出的动作识别                 | Python     | yolov8-pose+slowfast                              |
 | [yowov2_video_sample](./level3/yowov2_video_sample/README.md)                                                 | 视频输入输出的动作识别                 | Python     | yowov2                                            |
 | [yolov8_pose_with_video_sample](./level3/yolov8_pose_with_video_sample/README.md)                             | 视频输入输出的行人特征点检测           | Python     | yolov8-pose                                       |
+| [infer_image](./level3/infer_image/README.md)                                                                 | 图像输入的分类全流程示例               | C++/Python | resent50                                          |
 
 ## 环境依赖
 LynAppZoo主要依赖LynDriver、LynSDK，其版本要求如下：
@@ -71,6 +67,8 @@ LynAppZoo主要依赖LynDriver、LynSDK，其版本要求如下：
 | 1.0.4     | >=1.19.0  | >=1.19.0 | >=24.06.15 |
 | 1.0.5     | >=1.19.0  | >=1.19.0 | >=24.06.15 |
 | 1.0.6     | >=1.19.0  | >=1.19.0 | >=24.06.15 |
+| 1.0.7     | >=1.19.0  | >=1.19.0 | >=24.06.15 |
+| 1.0.8     | >=1.19.0  | >=1.19.0 | >=24.06.15 |
 
 ## C++编译环境
 | CMake     | gcc/g++   | 交叉编译器 |

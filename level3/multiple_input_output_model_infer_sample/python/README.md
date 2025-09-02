@@ -34,7 +34,7 @@ usage: python3 main.py
 
 ## 3. 测试结果
 ```bash
-python main.py -t ../../../data/multiple_input_output_model_infer_sample/All_Clean_2023-06-13_10_32.jpg -s ../../../data/multiple_input_output_model_infer_sample/All_Clean_2023-06-13_12_01_27.789072.jpg -p ../../../data/multiple_input_output_model_infer_sample/params-A-new.json -m ../../../model/pspnet_hrnet_w18_input_128_float16_11.80_/Net_0
+python3 main.py -t ../../../data/multiple_input_output_model_infer_sample/All_Clean_2023-06-13_10_32.jpg -s ../../../data/multiple_input_output_model_infer_sample/All_Clean_2023-06-13_12_01_27.789072.jpg -p ../../../data/multiple_input_output_model_infer_sample/params-A-new.json -m ../../../model/pspnet_hrnet_w18_input_128_float16_11.80_/Net_0
 ```
 
 正确运行后，会打印如下信息

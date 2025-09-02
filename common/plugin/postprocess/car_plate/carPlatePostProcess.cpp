@@ -391,11 +391,12 @@ void num_extractor_postprocess(void *pred, std::vector<int> &indexs,
   *confidence = conf / valid_count;
 }
 
-int carPlateDetectPostProcess(YoloPostProcessInfo_t *post_info, int *filter,
-                              int filterNum) {
+int carPlateDetectPostProcess(YoloPostProcessInfo_t *post_info) {
+  int *filter = nullptr;
+  int filterNum = 0;
   int16_t *output_tensor = nullptr;
   lynBoxesInfo *boxesInfo = nullptr;
-#ifdef LYNXI_PLUGIN
+  #ifdef LYNXI_PLUGIN
   output_tensor = (int16_t *)lynPluginGetVirtAddr(post_info->output_tensor);
   if (output_tensor == nullptr) {
     LOG_PLUGIN_E("get virtual addr of output_tensor error\n");
@@ -434,7 +435,7 @@ int carPlateDetectPostProcess(YoloPostProcessInfo_t *post_info, int *filter,
   yolo5Nms(dets, post_info->nms_threshold, post_info->nms_top_k, det_results,
            false);
 
-  boxesInfo->boxesNum = 0;
+    boxesInfo->boxesNum = 0;
 
   for (auto det_result : det_results) {
     if (det_result.score < 0.6)
@@ -446,7 +447,7 @@ int carPlateDetectPostProcess(YoloPostProcessInfo_t *post_info, int *filter,
     boxesInfo->boxes[boxesInfo->boxesNum].score = det_result.score;
     boxesInfo->boxesNum += 1;
   }
-  return 0;
+    return 0;
 }
 
 const static std::wstring PLATE_DATA =

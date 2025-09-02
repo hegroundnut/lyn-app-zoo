@@ -6,7 +6,7 @@
 
 ## 模型列表
 yolov8s-pose_b1_h480_w640_c3_iuint8_ofloat16_0000
-model_slowfast_455256_pre_12100414
+slowfast_inferModel
 
 ## 数据准备
 1 下载`lynxi网盘`的data下slowfast_video_sample目录；

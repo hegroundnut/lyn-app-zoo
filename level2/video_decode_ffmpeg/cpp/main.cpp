@@ -217,6 +217,7 @@ bool VideoDecoder::check_sps_pps(AVPacket &pkt)
 
 void VideoDecoder::close()
 {
+  CHECK_ERR(lynSetCurrentContext(m_ctx));
   printf("RtspPlay::close start.");
   if (m_vdecHdl != nullptr)
   {
@@ -671,6 +672,7 @@ void VideoDecoder::RecvThreadFunc()
  */
 VideoDecoder::~VideoDecoder()
 {
+  CHECK_ERR(lynSetCurrentContext(m_ctx));
   if (h264_fd)
   {
     fclose(h264_fd);

@@ -173,6 +173,8 @@ class jpeg_decoder:
         self.__recv_thread.start()
 
     def close(self):
+        ret = sdk.lyn_set_current_context(self.__ctx)
+        common.error_check(ret, "lyn_set_current_context")
         if self.__send_thread and self.__send_thread.is_alive():
             self.__send_thread.join()
             print("self.__send_thread close")

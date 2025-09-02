@@ -158,7 +158,7 @@ class yolov8(infer_process):
                 boxes_info_ptr,
                 self.codec_para.width,
                 self.codec_para.height,
-                sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+                int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
                 frame_data_ptr,
                 24,
                 4,
@@ -212,6 +212,7 @@ def main(args, video_frame) -> None:
     attr.osd_plugin = args.osd_plugin
     attr.post_plugin = args.post_plugin
     attr.label_file = args.label_file
+    attr.c2c_standard = 4
     if not attr.url:
         raise ValueError("input file miss!!!")
     if attr.show_type == 1 and not attr.output_path:

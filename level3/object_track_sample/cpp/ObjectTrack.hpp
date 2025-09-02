@@ -214,7 +214,7 @@ void ObjectTrack::start() {
   m_trackerID = reinterpret_cast<int64_t>(this);
   CHECK_ERR(lynSetCurrentContext(*context));
   std::remove(strVideoOutputPath.c_str());
-  int getFrameTimeout = (g_inputType == File) ? 1000 : 3000;
+    int getFrameTimeout = (g_inputType == File) ? 1000 : 3000;
   videoDecoder.Init(strVideoInputPath, g_inputType, 150);
   videoDecoder.GetVdecOutInfo(&vdecOutInfo);
   vdecFramePool = new FramePool(vdecOutInfo.predictBufSize, POOL_SIZE);
@@ -263,29 +263,24 @@ void ObjectTrack::carDetect() {
   CHECK_ERR(lynCreateEvent(&ipeEvent));
   CHECK_ERR(lynCreateEvent(&apuEvent));
   CHECK_ERR(lynCreateEvent(&postEvent));
-  void *apuBuffer = nullptr;
   BufferPool apuBufferPool(carDetect.outputSize * carDetect.batchSize,
                            POOL_SIZE);
-  BatchMem *pIpeOutBuf = nullptr;
   BatchMemPool oIpeOutMemPool(false, carDetect.inputSize, carDetect.batchSize,
                               POOL_SIZE);
-  BufferPool inferResultHostPool(carDetect.outputSize * carDetect.batchSize, 5,
-                                 HOST);
-  BufferPool postInfoPool(sizeof(YoloxPostProcessInfo_t), POOL_SIZE);
 
   FrameRater frameRate(channelName);
   frameRate.SetInterval(1);
   frameRate.SetTitle("detection model " + channelName);
   bool bEos = false;
   ipeParam.SetImgInfo(vdecOutInfo.width, vdecOutInfo.height, LYN_PIX_FMT_NV12);
-
+  
   while (!bEos) {
     lynFrame_t *pFrameTmp;
     if (!videoDecodeResult.take(pFrameTmp, getFrameTimeout)) continue;
 
     bEos = pFrameTmp->eos;
-    pIpeOutBuf = oIpeOutMemPool.GetBatchMem();
-    apuBuffer = apuBufferPool.Pop();
+    BatchMem *pIpeOutBuf = oIpeOutMemPool.GetBatchMem();
+    void *apuBuffer = apuBufferPool.Pop();
 
     // ipe
     ipeParam.CalcParam(ipeStream, pFrameTmp->data, pIpeOutBuf->GetElement());
@@ -352,15 +347,12 @@ void ObjectTrack::carDetect() {
 void ObjectTrack::featureExtract() {
   CHECK_ERR(lynSetCurrentContext(*context));
 
-  ModelInfo featureExtractionModel(featureExtractModelPath.c_str());
-  BatchMem *pIpeOutBuf = nullptr;
+ModelInfo featureExtractionModel(featureExtractModelPath.c_str());
   BatchMemPool oIpeOutMemPool(false, featureExtractionModel.inputSize,
                               featureExtractionModel.batchSize, POOL_SIZE * 20);
-  void *apuBuffer;
   BufferPool apuBufferPool(
       featureExtractionModel.outputSize * featureExtractionModel.batchSize,
       POOL_SIZE * 20);
-  void *ipeBuffer;
   BufferPool ipeBufferPool(featureExtractionModel.inputSize * MAX_BATCH,
                            POOL_SIZE * 20);
   IpeParamPlateRecognition ipeParam(featureExtractionModel.width,
@@ -368,21 +360,14 @@ void ObjectTrack::featureExtract() {
   ipeParam.SetImgInfo(vdecOutInfo.width, vdecOutInfo.height, LYN_PIX_FMT_NV12);
   lynEvent_t ipeEvent = nullptr;
   lynEvent_t apuEvent = nullptr;
-  lynEvent_t deepsortEvent = nullptr;
   lynStream_t ipeStream = nullptr;
   lynStream_t apuStream = nullptr;
   lynStream_t deepsortStream = nullptr;
-  lynStream_t postStream = nullptr;
   CHECK_ERR(lynCreateStream(&ipeStream));
   CHECK_ERR(lynCreateStream(&apuStream));
   CHECK_ERR(lynCreateStream(&deepsortStream));
-  CHECK_ERR(lynCreateStream(&postStream));
   CHECK_ERR(lynCreateEvent(&ipeEvent));
   CHECK_ERR(lynCreateEvent(&apuEvent));
-  CHECK_ERR(lynCreateEvent(&deepsortEvent));
-  FrameRater frameRate(channelName);
-  frameRate.SetInterval(1);
-  frameRate.SetTitle("recognize model");
   bool bEos = false;
 
   lynPluginRunAsync(deepsortStream, deepsortPlugin, "lynCreateTracker", &m_trackerID, sizeof(int64_t));
@@ -394,7 +379,7 @@ void ObjectTrack::featureExtract() {
     // ipe数次
     auto ipeBuffer = ipeBufferPool.Pop();
     for (size_t i = 0;
-         i < std::min((uint32_t)detectionFrame.hostBoxInfo->boxesNum, MAX_BATCH); ++i) {
+    i < std::min((uint32_t)detectionFrame.hostBoxInfo->boxesNum, MAX_BATCH); ++i) {
       auto plateRect = get_rect(detectionFrame.hostBoxInfo->boxes[i],
                                 vdecOutInfo.width, vdecOutInfo.height);
       if (!plateRect.is_size_valid()) continue;
@@ -407,12 +392,12 @@ void ObjectTrack::featureExtract() {
     // 一次性推理所有ipe结果
     CHECK_ERR(lynRecordEvent(ipeStream, ipeEvent));
     CHECK_ERR(lynStreamWaitEvent(apuStream, ipeEvent));
-    apuBuffer = apuBufferPool.Pop();
+    void *apuBuffer = apuBufferPool.Pop();
     // 推理
     CHECK_ERR(lynExecuteModelAsync(apuStream, featureExtractionModel.model,
                                    ipeBuffer, apuBuffer,
                                    featureExtractionModel.batchSize));
-
+    
     CHECK_ERR(lynRecordEvent(apuStream, apuEvent));
     CHECK_ERR(lynStreamWaitEvent(deepsortStream, apuEvent));
 
@@ -447,6 +432,7 @@ void ObjectTrack::featureExtract() {
       osdFrame.osdParam->imgData = args->imageData;
       osdFrame.frame = detectionFrame.frame;
       osdFrameQueue.put(osdFrame);
+      delete args;
     });
     addAsyncCallback(deepsortStream, [ipeBuffer, &ipeBufferPool]() {
       ipeBufferPool.Push(ipeBuffer);
@@ -462,15 +448,12 @@ void ObjectTrack::featureExtract() {
   CHECK_ERR(lynSynchronizeStream(ipeStream));
   CHECK_ERR(lynSynchronizeStream(apuStream));
   CHECK_ERR(lynSynchronizeStream(deepsortStream));
-  CHECK_ERR(lynSynchronizeStream(postStream));
 
   CHECK_ERR(lynDestroyEvent(ipeEvent));
   CHECK_ERR(lynDestroyEvent(apuEvent));
-  CHECK_ERR(lynDestroyEvent(deepsortEvent));
   CHECK_ERR(lynDestroyStream(ipeStream));
   CHECK_ERR(lynDestroyStream(apuStream));
   CHECK_ERR(lynDestroyStream(deepsortStream));
-  CHECK_ERR(lynDestroyStream(postStream));
   featureExtractionModel.UnLoadModel();
   std::cout << "feature end" << std::endl;
 }
@@ -493,6 +476,7 @@ void ObjectTrack::osdProcess() {
     lynStreamWaitEvent(postStream, pluginEvent);
     addAsyncCallback(postStream, [this, osdFrame]() {
       trackFrameQueue.put(osdFrame.frame);
+      lynFree(osdFrame.osdParam->boxesInfo);
       delete osdFrame.osdParam;
     });
   }

@@ -735,7 +735,7 @@ class CarPlateRecognition:
                     boxes_info_ptr,
                     self.vdec_out_info.width,
                     self.vdec_out_info.height,
-                    sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+                    int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
                     frame_data_ptr,
                     24,
                     4,

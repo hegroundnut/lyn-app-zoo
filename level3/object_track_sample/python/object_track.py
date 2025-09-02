@@ -468,20 +468,21 @@ class ObjectTrack:
 
     def detect_callback(self, callback_data):
         """将后处理结果复制回来，将frame和box信息放入检测结果队列"""
-        dst_img_size = ctypes.sizeof(Box)
-        host_buf_arr = np.zeros(dst_img_size, dtype=np.uint8)
-        host_buf = sdk.lyn_numpy_to_ptr(host_buf_arr)
-        ret = sdk.lyn_memcpy(
-            host_buf,
-            callback_data[1],
-            dst_img_size,
-            sdk.lyn_memcpy_dir_t.ServerToClient,
-        )
-        common.error_check(ret, "detect_callback lyn_memcpy")
         df = detect_frame()
         df.frame = callback_data[0]
-        df.device_box_info = callback_data[1]
-        df.host_box_info = host_buf_arr
+        if not df.frame.eos:
+            dst_img_size = ctypes.sizeof(Box)
+            host_buf_arr = np.zeros(dst_img_size, dtype=np.uint8)
+            host_buf = sdk.lyn_numpy_to_ptr(host_buf_arr)
+            ret = sdk.lyn_memcpy(
+                host_buf,
+                callback_data[1],
+                dst_img_size,
+                sdk.lyn_memcpy_dir_t.ServerToClient,
+            )     
+            common.error_check(ret, "detect_callback lyn_memcpy")                  
+            df.device_box_info = callback_data[1]
+            df.host_box_info = host_buf_arr
         self.__detect_result_queue.put(df)
         return 0
 
@@ -534,6 +535,11 @@ class ObjectTrack:
                 self.__recv_queue.clear()
                 continue
             eos = cb_data.frame.eos
+            if eos:
+                sdk.lyn_stream_add_callback(
+                    post_stream, self.detect_callback, [cb_data.frame, None]
+                )
+                break;
             ipe_buffer = ipe_buffer_pool.pop()
             apu_buffer = apu_buffer_pool.pop()
             # self.detect_ipe(
@@ -677,6 +683,13 @@ class ObjectTrack:
                 )
                 self.__detect_result_queue.clear()
                 continue
+
+            if eos:
+                sdk.lyn_stream_add_callback(
+                    post_stream, put_to_queue, [self.__recognize_result_queue, cb_data]
+                )
+                break
+                
             host_buf = sdk.lyn_numpy_to_ptr(cb_data.host_box_info)
             host_buf_c = pythonapi.PyCapsule_GetPointer(host_buf, None)
             c_box = ctypes.cast(host_buf_c, ctypes.POINTER(Box)).contents
@@ -755,7 +768,7 @@ class ObjectTrack:
                     target_box_ptr,
                     self.codec_para.width,
                     self.codec_para.height,
-                    sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+                    int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
                     frame_data_ptr,
                     24,
                     4,

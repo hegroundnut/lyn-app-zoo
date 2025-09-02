@@ -59,7 +59,9 @@ def main():
     common.error_check(ret, "lyn_load_model")
     model_desc, ret = sdk.lyn_model_get_desc(model)
     common.error_check(ret, "lyn_model_get_desc")
-    batch_size,channels,model_width,model_height = model_desc.inputTensorAttrArray[0].dims
+    _,channels,model_width,model_height = model_desc.inputTensorAttrArray[0].dims
+    batch_size, ret = sdk.lyn_model_get_batch_base(model)
+    common.error_check(ret, "lyn_model_get_batch_base")
     ipe_output_size = model_width * model_height * batch_size * channels
     model_output_size = model_desc.outputDataLen
     model_intput_size = model_desc.inputDataLen

@@ -50,7 +50,7 @@ optional arguments:
 在本sample的python目录中执行
 
 ```bash
-python3 main.py -i ../../../data/slowfast_video_sample/MOT16-09.mp4 -d 0 -m1 ../../../model/yolov8s-pose_b1_h480_w640_c3_iuint8_ofloat16_0000/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov8PosePostPlugin.so -m2 ../../../model/model_slowfast_455256_pre_12100414/Net_0 -o ../../../common/plugin/osd/lib/libOsdPlugin.so -s 1
+python3 main.py -i ../../../data/slowfast_video_sample/MOT16-09.mp4 -d 0 -m1 ../../../model/yolov8s-pose_b1_h480_w640_c3_iuint8_ofloat16_0000/Net_0 -p ../../../common/plugin/postprocess/cross_compiled_lib/libYolov8PosePostPlugin.so -m2 ../../../model/slowfast_inferModel/Net_0 -o ../../../common/plugin/osd/lib/libOsdPlugin.so -s 1
 ```
 
 ## 3. 测试结果

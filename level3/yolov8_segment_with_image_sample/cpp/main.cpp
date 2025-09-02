@@ -27,10 +27,45 @@
 #include "segment_post_process.h"
 #include "util.hpp"
 #include "CLI/CLI11.hpp"
+#include <opencv2/opencv.hpp>
 
 using namespace std;
 
 using SEGMENT_POST_FUNC = int (*)(SegmentPostProcessInfo_t *);
+
+cv::Mat NV12ToBGR(const unsigned char* hostImg, int width, int height) {
+    // 创建 NV12 格式的 Mat
+    cv::Mat nv12(height * 3 / 2, width, CV_8UC1, (void*)hostImg);
+    
+    // 创建目标 BGR Mat
+    cv::Mat bgr(height, width, CV_8UC3);
+    
+    // 使用 OpenCV 的色彩空间转换函数
+    cv::cvtColor(nv12, bgr, cv::COLOR_YUV2BGR_NV12);
+    
+    return bgr;
+}
+
+void BGRToNV12(unsigned char* hostImg, unsigned char* nv12Buffer, int width, int height) {
+    cv::Mat bgr(height, width, CV_8UC3, hostImg);
+
+    // 创建临时YUV图像
+    cv::Mat yuv;
+
+    cv::cvtColor(bgr, yuv, cv::COLOR_BGR2YUV_I420);
+
+    memcpy(nv12Buffer, yuv.data, width * height);
+
+    // 重新排列UV平面
+    unsigned char* uvDst = nv12Buffer + width * height;
+    unsigned char* uSrc = yuv.data + width * height;
+    unsigned char* vSrc = uSrc + (width * height) / 4;
+    
+    for (int i = 0; i < (width * height) / 4; i++) {
+        *uvDst++ = *uSrc++;
+        *uvDst++ = *vSrc++;
+    }
+}
 
 int main(int argc, char *argv[])
 {
@@ -97,7 +132,7 @@ int main(int argc, char *argv[])
 
   // 3. 初始化解码图片类
   ImageDecoder imageDec;
-  imageDec.Init(inputFile);
+  imageDec.Init(inputFile, true, true); // 4k解码
   lynImageInfo_t imgInfo;
   imageDec.GetImageDecInfo(&imgInfo);
 
@@ -206,14 +241,24 @@ int main(int argc, char *argv[])
                                 sizeof(para)));
     lynSynchronizeStream(stream);
 
-    // 画分隔图
+    // 画分隔图，需在bgr上画
     // nv12tobgr
     uint8_t *pImgBgr = nullptr;
     int imgBgrSize = imgInfo.output.width * imgInfo.output.height * 3;
     CHECK_ERR(lynMalloc((void **)&pImgBgr, imgBgrSize));
-    IpeParamC2C ipeBgr(LYN_PIX_FMT_BGR24);
-    ipeBgr.SetImgInfo(imgInfo.output.width, imgInfo.output.height, pixelFormat);
-    ipeBgr.CalcParam(stream, decodeImg.data, pImgBgr);
+
+    // ipe c2c操作不支持1080P以上分辨率，改用opencv
+    if (imgInfo.output.width <= 1920 && imgInfo.output.height <= 1080) {
+      IpeParamC2C ipeBgr(LYN_PIX_FMT_BGR24);
+      ipeBgr.SetImgInfo(imgInfo.output.width, imgInfo.output.height, pixelFormat);
+      ipeBgr.CalcParam(stream, decodeImg.data, pImgBgr);
+    } else {
+      uint8_t *hostImg = new uint8_t[decodeImg.size];
+      CHECK_ERR(lynMemcpy(hostImg, decodeImg.data, decodeImg.size, ServerToClient));
+      cv::Mat bgr = NV12ToBGR(hostImg, imgInfo.output.width, imgInfo.output.height);
+      CHECK_ERR(lynMemcpy(pImgBgr, bgr.data, bgr.total() * bgr.elemSize(), ClientToServer));
+      delete[] hostImg;
+    }
 
     MASK_PARAM_T osdParam;
     osdParam.imgData = pImgBgr;
@@ -225,11 +270,22 @@ int main(int argc, char *argv[])
     CHECK_ERR(lynPluginRunAsync(stream, plugin, "maskDraw", &osdParam,
                                 sizeof(osdParam)));
     // bgrtonv12
-    IpeParamC2C ipeNv12(LYN_PIX_FMT_NV12);
-    ipeNv12.SetImgInfo(imgInfo.output.width, imgInfo.output.height, LYN_PIX_FMT_BGR24);
-    ipeNv12.CalcParam(stream, pImgBgr, decodeImg.data);
-
-    lynSynchronizeStream(stream);
+    // ipe c2c操作不支持1080P以上分辨率，改用opencv
+    if (imgInfo.output.width <= 1920 && imgInfo.output.height <= 1080) {
+      IpeParamC2C ipeNv12(LYN_PIX_FMT_NV12);
+      ipeNv12.SetImgInfo(imgInfo.output.width, imgInfo.output.height, LYN_PIX_FMT_BGR24);
+      ipeNv12.CalcParam(stream, pImgBgr, decodeImg.data);
+      lynSynchronizeStream(stream);
+    } else {
+      lynSynchronizeStream(stream);
+      uint8_t *hostImg = new uint8_t[imgBgrSize];
+      CHECK_ERR(lynMemcpy(hostImg, pImgBgr, imgBgrSize, ServerToClient));
+      uint8_t *nv12 = new uint8_t[imgInfo.output.predictBufSize];
+      BGRToNV12(hostImg, nv12, imgInfo.output.width, imgInfo.output.height);
+      CHECK_ERR(lynMemcpy(decodeImg.data, nv12, imgInfo.output.predictBufSize, ClientToServer));
+      delete[] hostImg;
+      delete[] nv12;
+    }
 
     CHECK_ERR(lynFree(pImgBgr));
     CHECK_ERR(lynFree(pDevBoxesInfo));

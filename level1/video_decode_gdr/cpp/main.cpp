@@ -260,6 +260,7 @@ void VideoDecoderGdr::RecvThreadFunc()
  */
 VideoDecoderGdr::~VideoDecoderGdr()
 {
+  CHECK_ERR(lynSetCurrentContext(m_ctx));
   if (m_sendThread.joinable())
   {
     m_sendThread.join();

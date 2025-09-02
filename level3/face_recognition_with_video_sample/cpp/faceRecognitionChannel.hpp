@@ -813,7 +813,7 @@ struct FaceRecognitionChannel {
             delete pHostDetectInfo;
           });
         } else {
-          CHECK_ERR(lynFree(pDevFeatureApuBuf));
+          if (pDevFeatureApuBuf) CHECK_ERR(lynFree(pDevFeatureApuBuf));
         }
         lynEvent_t postFaceFeatureEndEvt =
             getDeviceTimePoint(postFaceFeatureStream);

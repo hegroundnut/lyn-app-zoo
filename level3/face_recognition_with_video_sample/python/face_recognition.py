@@ -913,7 +913,6 @@ class FaceRecognition:
         apu_output_size = model_desc.outputDataLen
         ipe_buffer_pool = bufferpool.buffer_pool(ipe_output_size * batch_size, 25)
 
-        pHostBoxesInfo = Box()
         eos = False
         while not eos:
             cb_data: detect_frame = self.__detect_result_queue.take()
@@ -935,6 +934,7 @@ class FaceRecognition:
                     apu_output_size * c_box.boxesNum
                 )
                 common.error_check(ret)
+            pHostBoxesInfo = Box()
             pHostBoxesInfo.boxesnum = c_box.boxesNum
 
             # 推理一帧中所有的人脸
@@ -1151,7 +1151,7 @@ class FaceRecognition:
                     pDevBoxesInfo_ptr,
                     self.vdec_out_info.width,
                     self.vdec_out_info.height,
-                    sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+                    int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
                     decodeImg_data_ptr,
                     24,
                     4,

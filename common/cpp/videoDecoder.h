@@ -153,6 +153,9 @@ class VideoDecoder {
       pFrame->size = m_vdecOutInfo.predictBufSize;
       bEos = (num == UINT64_MAX) ? true : false;
       pFrame->eos = bEos;
+      if (bEos) {
+        CHECK_ERR(lynMemset(pFrame->data, 0, pFrame->size));
+      }
 
 #ifdef DEMUX_DECODE_TIME  // 解封装后到解码完成的延时时间
       CHECK_ERR(lynVdecRecvFrameAsync(vdecRecvStream, m_hVdecode, pFrame));

@@ -113,7 +113,7 @@ class IpeParamTrack(IpeParamBase):
         )
         error_check(
             sdk.lyn_ipe_set_resize_config(
-                self.m_oConfigDesc, self.m_iResizeWidth, self.m_iResizeHeight
+                self.m_oConfigDesc, self.m_iModelWidth, self.m_iModelHeight
             )
         )
         error_check(

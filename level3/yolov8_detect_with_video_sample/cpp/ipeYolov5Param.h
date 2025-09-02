@@ -48,7 +48,7 @@ class IpeParamYolov5 : public IpeParamBase {
         lynIpeSetResizeConfig(m_oConfigDesc, m_iResizeWidth, m_iResizeHeight));
     CHECK_ERR(lynIpeSetPadConfig(m_oConfigDesc, m_iPadY, m_iPadX, m_iPadY,
                                  m_iPadX, 114, 114, 114));
-    CHECK_ERR(lynIpeSetC2CConfig(m_oConfigDesc, LYN_PIX_FMT_RGB24, 0));
+    CHECK_ERR(lynIpeSetC2CConfig(m_oConfigDesc, LYN_PIX_FMT_RGB24, 4));
     CHECK_ERR(
         lynIpeCalOutputPicDesc(m_oPicDescOut, m_oPicDescIn, m_oConfigDesc, 0));
     CHECK_ERR(

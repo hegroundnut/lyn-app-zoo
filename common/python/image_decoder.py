@@ -9,7 +9,7 @@ class ImageDecoder:
         self.image_path = ""
         self.use_hw_dec = False
 
-    def init(self, image_path, enable_hw_dec=True):
+    def init(self, image_path, enable_hw_dec=True, dec4K=False):
         self.image_path = image_path
         para = sdk.lyn_image_dec_para_t()
 
@@ -31,10 +31,16 @@ class ImageDecoder:
             self.dec_img_info, hard_dec_support, ret = sdk.lyn_image_get_info(para)
             error_check(ret)
 
-            if (self.dec_img_info.output.height <= 1080) and (
-                self.dec_img_info.output.width <= 1920
-            ):
-                break
+            if dec4K:
+                if (self.dec_img_info.output.height <= 2160) and (
+                    self.dec_img_info.output.width <= 3840
+                ):
+                    break
+            else:
+                if (self.dec_img_info.output.height <= 1080) and (
+                    self.dec_img_info.output.width <= 1920
+                ):
+                    break
 
         if enable_hw_dec and hard_dec_support:
             self.use_hw_dec = True

@@ -68,6 +68,7 @@ class infer_process_attr:
         self.height = 0
         self.show_type = 0
         self.video_frame = 0
+        self.c2c_standard = 0
 
 
 class cb_data:

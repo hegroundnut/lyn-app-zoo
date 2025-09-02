@@ -221,7 +221,7 @@ def main():
         boxes_info_dev_ptr,
         img_info.output.width,
         img_info.output.height,
-        sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12,
+        int(sdk.lyn_pixel_format_t.LYN_PIX_FMT_NV12),
         decodeImg_data_ptr,
         24,
         4,

@@ -27,8 +27,8 @@ class ImageDecoder {
  public:
   ImageDecoder() {}
 
-  // 根据路径初始化相关信息
-  void Init(const std::string &imagePath, bool enableHwDec = true) {
+  // 根据路径初始化相关信息，dec4K为true，表示解码4k分辨率以内，为false，表示解码1080P分辨率以内
+  void Init(const std::string &imagePath, bool enableHwDec = true, bool dec4K = false) {
     m_imagePath = imagePath;
     lynImageDecPara_t imgDecParam = {
         .imgUrl = imagePath.c_str(),
@@ -45,9 +45,16 @@ class ImageDecoder {
       imgDecParam.scale = scale;
       CHECK_ERR(
           lynImageGetInfo(&imgDecParam, &m_decImgInfo, &hardDecSupport));
-      if ((m_decImgInfo.output.height <= 1080) &&
-          (m_decImgInfo.output.width <= 1920)) {
-        break;
+      if (dec4K) {
+        if ((m_decImgInfo.output.height <= 2160) &&
+            (m_decImgInfo.output.width <= 3840)) {
+          break;
+        }
+      } else {
+        if ((m_decImgInfo.output.height <= 1080) &&
+            (m_decImgInfo.output.width <= 1920)) {
+          break;
+        }
       }
     }
     if (enableHwDec && hardDecSupport) m_useHwDec = true;

@@ -378,7 +378,7 @@ class infer_process:
         )
         common.error_check(ret, "lyn_ipe_set_pad_config")
         ret = sdk.lyn_ipe_set_c2c_config(
-            self.ipe_config, sdk.lyn_pixel_format_t.LYN_PIX_FMT_RGB24, 0
+            self.ipe_config, sdk.lyn_pixel_format_t.LYN_PIX_FMT_RGB24, self.attr.c2c_standard
         )
         common.error_check(ret, "lyn_ipe_set_c2c_config")
         ret = sdk.lyn_ipe_cal_output_pic_desc(
